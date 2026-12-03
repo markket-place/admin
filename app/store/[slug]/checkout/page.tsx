@@ -22,7 +22,7 @@ type StoreCartItem = {
   quantity: number;
   tip: number;
   selectedPriceId: string;
-  PRICES: Price[];
+  prices: Price[];
 };
 
 type StoreCartState = Record<string, { products: StoreCartItem[] }>;
@@ -92,7 +92,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
         setProduct(productItem || null);
         setStore(storeItem || null);
 
-        const prices = (storedCartItem?.PRICES?.length ? storedCartItem.PRICES : (productItem?.prices || [])) as Price[];
+        const prices = (storedCartItem?.prices?.length ? storedCartItem.prices : (productItem?.prices || [])) as Price[];
         const matched = prices.find((price) => String(price.stripe_id || '') === String(priceId));
         setSelectedPrice(matched || null);
       } catch (error) {

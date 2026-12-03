@@ -1,9 +1,9 @@
-const path = require('path');
-/** @type {import('next').NextConfig} */
+import path from 'path';
+import type { NextConfig } from 'next';
 
-const isProd = (process.env.NODE_ENV === 'production') as Boolean;
+const isProd: Boolean = (process.env.NODE_ENV === 'production');
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   basePath: '',
   async headers() {
     const baseHeaders = [
@@ -85,30 +85,6 @@ const nextConfig = {
 
   async rewrites() {
     return {
-      beforeFiles: [
-        // 1. Subdomain root: tigerlily.markket.place -> /store/tigerlily
-        {
-          source: '/',
-          has: [
-            {
-              type: 'host',
-              value: '(?<slug>[^.]+)\\.markket\\.place',
-            },
-          ],
-          destination: '/store/:slug',
-        },
-        // 2. Subdomain subpaths: tigerlily.markket.place/events -> /store/tigerlily/events
-        {
-          source: '/:path((?!_next|api).*)',
-          has: [
-            {
-              type: 'host',
-              value: '(?<slug>[^.]+)\\.markket\\.place',
-            },
-          ],
-          destination: '/store/:slug/:path*',
-        },
-      ],
       afterFiles: [
         {
           source: '/:slug((?!dashboard|tienda|me|api|docs|stores|auth|about|newsletter|_next|\\.well-known|apple-app-site-association).*)',
@@ -124,31 +100,18 @@ const nextConfig = {
 
   async redirects() {
     return [
-      // Strip duplicate /:slug when already on slug.markket.place
-      // e.g. tigerlily.markket.place/tigerlily/events -> tigerlily.markket.place/events
+      // Redirect slug.markket.place to  /:slug
       {
-        source: '/:slug',
+        source: '/:path*',
         has: [
           {
             type: 'host',
             value: '(?<slug>[^.]+)\\.markket\\.place',
           },
         ],
-        destination: '/',
-        permanent: false,
+        destination: 'https://markket.place/:slug/:path*',
+        permanent: true,
       },
-      {
-        source: '/:slug/:path*',
-        has: [
-          {
-            type: 'host',
-            value: '(?<slug>[^.]+)\\.markket\\.place',
-          },
-        ],
-        destination: '/:path*',
-        permanent: false,
-      },
-
       // Existing path redirects
       {
         source: '/me/tienda',
