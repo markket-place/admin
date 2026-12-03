@@ -236,7 +236,7 @@ export default function PricesEditor({
       setSaving(true);
 
       const response = await tiendaClient.updateContent(storeRef, contentType, itemDocumentId, {
-        PRICES: serializePricesForPayload(drafts),
+        prices: serializePricesForPayload(drafts),
       }, { token });
 
       if (!response || (response?.status && response.status >= 400)) {

@@ -22,7 +22,7 @@ type StoreCartItem = {
   quantity: number;
   tip: number;
   selectedPriceId: string;
-  PRICES: Price[];
+  prices: Price[];
 };
 
 type StoreCartState = Record<string, { products: StoreCartItem[] }>;
@@ -111,6 +111,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
   const hasExternalPurchaseUrl = Boolean(product?.seo?.metaUrl);
   const externalHost = externalHostLabel(product?.seo?.metaUrl);
   const tippingEnabled = Boolean((product.extras || []).find((e: any) => e.key == 'markket:product:tipping')?.content?.enabled);
+  console.log({ prices })
   const visiblePrices = prices.filter((price) => !price.hidden && !!price.stripe_id);
   const selectedPrice = visiblePrices.find((price) => price.stripe_id === selectedPriceId) || visiblePrices[0];
   const selectedInventory = typeof (selectedPrice as any)?.inventory !== 'undefined' && (selectedPrice as any)?.inventory !== null
@@ -129,7 +130,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
       quantity,
       tip,
       selectedPriceId: selectedPrice.stripe_id || '',
-      PRICES: prices,
+      prices,
     });
   };
 

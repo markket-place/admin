@@ -11,11 +11,7 @@
 - [ ] item form, display error when save create (store.slug)
 - [ ] edit order status [crm dashboard]
 - [ ] notify buyer of order change
-
-## Nov 2026
-
 - [ ] tienda dashboard: validate forms for price/date fields and show clear error states
-- [ ] access store [slug].markket.place
 - [ ] tienda: item form, display error when save create (store.slug)
 - [ ] auth: magic form & verify better errors
 - [ ] edit order status [crm dashboard]
@@ -27,6 +23,11 @@
 - [ ] buyer can easy reply to order email to send via inbox
 - [ ] me: debug inbox preview, thread creations
 - [ ] tienda: unauthorized store flashes when redirecting after create store
+- [ ] api: product, articles, categories - search and taxonomy
+
+### 0.9.18
+- [x] NextJS 15.6.0
+- [x] redirect from store [slug].markket.place
 
 ### 0.7.8
 - [x] Correct capitalization of new types

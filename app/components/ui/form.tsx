@@ -411,7 +411,7 @@ const FormItem = ({
       case 'prices':
         // @TODO: abstract to component
         if (action === 'update') {
-          const prices = form.values?.PRICES || [];
+          const prices = form.values?.prices || [];
           return (
             <Stack key={field.name} mt="md">
               <Group justify="space-between" align="center">
