@@ -369,7 +369,9 @@ export class StrapiClient {
       });
 
       if (!response.ok) {
-        console.error(response.statusText);
+        console.error(`response_error_debug:`, response.ok, response.statusText, response.status,);
+        const body = await response.json();
+        console.log({ body });
         throw new Error(`Failed to fetch ${options.contentType}`);
       }
 
@@ -641,7 +643,7 @@ export class StrapiClient {
 
     return await this.fetch<Store>({
       contentType: 'stores',
-      populate: 'logo,se,seo.socialImage,favicon,urls',
+      populate: 'logo,seo,seo.socialImage,favicon,urls',
       filters: options.filter,
       paginate,
       sort,
