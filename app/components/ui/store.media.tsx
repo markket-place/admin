@@ -216,8 +216,14 @@ export default function StoreMedia({ store, onUpdate, onRefresh, onSaveSlides }:
   const selectedSlideIndex = selectedSlot?.isSlide && selectedSlot.id !== 'slide-add'
     ? draftSlides.findIndex((slide, index) => getSlideSlotId(slide, index) === selectedSlot.id)
     : -1;
-  const hasSlideDraftChanges = JSON.stringify((store.slides || []).map((slide) => slide.documentId || slide.id))
-    !== JSON.stringify((draftSlides || []).map((slide) => slide.documentId || slide.id));
+
+  const hasSlideDraftChanges = !(store.slides as unknown as { id: string })?.id &&
+    JSON.stringify(
+      (store.slides || []).map((slide) => slide.documentId || slide.id)
+    ) !== JSON.stringify(
+      (draftSlides || []).map((slide) => slide.documentId || slide.id)
+    );
+
   const hasAltDraftChanges = (altText || '').trim() !== (selectedSlot?.alt || '').trim();
 
   const toLoadingField = (field: UploadField): LoadingField => {

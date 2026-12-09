@@ -223,7 +223,7 @@ export default function StoreOverview({
     currentStore.cover?.url && { key: 'cover', src: currentStore.cover.url, alt: currentStore.cover.alternativeText || 'Cover', label: 'Cover' },
     currentStore.favicon?.url && { key: 'favicon', src: currentStore.favicon.url, alt: currentStore.favicon.alternativeText || 'Favicon', label: 'Favicon' },
     currentStore.seo?.socialImage?.url && { key: 'social', src: currentStore.seo.socialImage.url, alt: currentStore.seo.socialImage.alternativeText || 'Social', label: 'Social' },
-    ...(currentStore.slides || []).map((slide, i) => ({
+    ...(currentStore.slides || [])?.map((slide, i) => ({
       key: `slide-${slide.documentId || slide.id || i}`,
       src: slide.formats?.thumbnail?.url || slide.formats?.small?.url || slide.url,
       alt: slide.alternativeText || slide.caption || `Slide ${i + 1}`,
