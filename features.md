@@ -24,6 +24,9 @@
 - [ ] me: debug inbox preview, thread creations
 - [ ] tienda: unauthorized store flashes when redirecting after create store
 - [ ] api: product, articles, categories - search and taxonomy
+- [ ] storefront: ui: product page, fixed hegiht slides (pick tallest?)
+- [ ] tienda: ui: product, article, page category
+- [ ] tienda: ui: read from stripe api
 
 ### 0.9.18
 - [x] NextJS 15.6.0
