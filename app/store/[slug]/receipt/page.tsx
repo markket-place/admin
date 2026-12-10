@@ -2,212 +2,168 @@
 
 import { use, useEffect, useState } from "react";
 import { strapiClient } from "@/markket/api.strapi";
-import { MainImage } from "../../../components/ui/product.display";
 import { Store } from "@/markket/store";
-import { Page } from "@/markket/page";
 import SubscriptionModal from "./SubscriptionModal";
-import PageContent from "@/app/components/ui/page.content";
 import { markketplace } from "@/markket/config";
+import { getOrder, getOrderUuid, clearOrderUuid } from "@/markket/api.orders";
+import type { Order } from "@/markket/order";
+import { Badge, Button, Card, Divider, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
 
 interface ReceiptPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export default function ProductDisplay({ params }: ReceiptPageProps) {
+export default function ReceiptPage({ params }: ReceiptPageProps) {
   const { slug } = use(params);
   const [openModal, setOpenModal] = useState(false);
   const [openErrorModal, setOpenErrorModal] = useState(false);
-  const [total_amount, setTotal_amount] = useState("");
-  const [customer_email, setCustomer_email] = useState("");
-  const [shipping_address, setShipping_address] = useState("");
-  const [session_id, setSession_id] = useState("");
-  const [page, setPage] = useState<Page>();
   const [store, setStore] = useState<Store | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const pageResponse = await strapiClient.getPage("receipt", slug);
-        setPage(pageResponse?.data?.[0] ?? null);
-
         const storeResponse = await strapiClient.getStore(slug);
-        setStore(storeResponse?.data?.[0] ?? null);
+        const storeItem = storeResponse?.data?.[0] ?? null;
+        setStore(storeItem);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderUuid = urlParams.get("order_id") || (storeItem?.documentId ? getOrderUuid(storeItem.documentId) : null);
+
+        if (orderUuid) {
+          const orderData = await getOrder(orderUuid);
+          setOrder(orderData);
+          if (storeItem?.documentId) clearOrderUuid(storeItem.documentId);
+        }
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching receipt data:", error);
+      } finally {
+        setLoading(false);
       }
     }
 
     fetchData();
   }, [slug]);
 
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const sessionId = urlParams.get("session_id") || "";
-    setSession_id(sessionId);
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <Loader />
+      </div>
+    );
+  }
 
-    async function fetchReceipt(session_id: string) {
-      if (!session_id) return;
-      console.log("activating receipt page", { session_id });
-
-      try {
-        const request = await fetch(new URL(`/api/markket`, markketplace.api), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            action: "stripe.receipt",
-            session_id,
-          }),
-        });
-
-        const response = await request.json();
-        console.log(response);
-        const address =
-          response?.data?.link?.response?.shipping_details?.address;
-        setShipping_address(
-          address
-            ? `${address.line1} ${address.line2} - ${address.city} ${address.state} ${address.postal_code}`
-            : ""
-        );
-        setTotal_amount(
-          ((response?.data?.link?.response?.amount_total || 0) / 100).toString()
-        );
-        setCustomer_email(
-          response?.data?.link?.response?.customer_details?.email || ""
-        );
-      } catch (error) {
-        console.error("Error fetching receipt:", error);
-      }
-    }
-
-    fetchReceipt(sessionId);
-  }, []);
+  const details = order?.details || [];
+  const total = order?.amount ?? details.reduce((s, d) => s + d.total_price, 0);
+  const statusColor = order?.order_status === 'paid' ? 'green' : order?.order_status === 'pending' ? 'yellow' : 'gray';
 
   return (
-    <div className="relative mx-auto max-w-4xl">
-      {page?.seo?.socialImage && (
-        <MainImage title={page?.title} image={page?.seo?.socialImage} />
-      )}
-      <section id="about" className="mb-10 max-w-3xl prose-img:border-0">
-        <h1 className="mb-6 text-3xl font-bold tracking-wider sm:text-4xl">
-          {page?.title}
-        </h1>
-        <PageContent params={{ page: page }} />
-      </section>
+    <div className="mx-auto max-w-2xl px-4 py-12">
+      <Stack gap="xl">
 
-      <section>
-        <h2 className="mb-4 text-2xl font-bold tracking-wider sm:text-3xl">
-          Thank you for your purchase!
-        </h2>
-      </section>
-
-      <section className="max-w-md mx-auto mt-2 rounded-2xl bg-white bg-opacity-90 p-8 shadow-xl backdrop-blur-sm dark:bg-gray-800 dark:bg-opacity-90">
-        <div className="mb-6">
-          <h3 className="mb-5 text-2xl font-bold text-yellow-400">
-            Order Summary
-          </h3>
-          <p className="mb-2 text-gray-700 dark:text-gray-300">
-            <strong className="text-yellow-400">Total Amount:&nbsp;</strong>
-            <span data-output="total-amount" className="break-words">
-              {total_amount}
-            </span>
-          </p>
-          <p className="mb-2 text-gray-700 dark:text-gray-300">
-            <strong className="text-yellow-400">Customer Email:&nbsp;</strong>
-            <span data-output="customer-email" className="break-words">
-              {customer_email}
-            </span>
-          </p>
-          <p className="mb-2 text-gray-700 dark:text-gray-300">
-            <strong className="text-yellow-400">Shipping Address:&nbsp;</strong>
-            <span data-output="shipping-address" className="break-words">
-              {shipping_address}
-            </span>
-          </p>
-          <p className="mb-2 text-gray-700 dark:text-gray-300">
-            <strong className="text-yellow-400">
-              Stripe Session ID:&nbsp;
-            </strong>
-            <code data-output="session-id" className="break-words">
-              {session_id}
-            </code>
-          </p>
+        {/* Hero */}
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-3xl">
+            ✓
+          </div>
+          <Title order={1} mb={4}>Order confirmed</Title>
+          <Text c="dimmed" size="lg">
+            {store?.title || store?.slug} · Thank you for your purchase
+          </Text>
         </div>
-      </section>
 
-      <section className="mt-8 rounded-2xl bg-white bg-opacity-90 p-8 shadow-xl backdrop-blur-sm dark:bg-gray-800 dark:bg-opacity-90">
-        <h3 className="mb-4 text-2xl font-bold tracking-wider text-yellow-500">
-          Markkët Updates
-        </h3>
-        {store ? (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.target as HTMLFormElement;
-              const email = (
-                form.elements.namedItem("email") as HTMLInputElement
-              ).value;
+        {/* Order card */}
+        {order && (
+          <Card withBorder radius="xl" p="lg" shadow="sm">
+            <Stack gap="md">
+              <Group justify="space-between" align="center">
+                <Text fw={700} size="lg">Order summary</Text>
+                <Badge radius="xl" color={statusColor} variant="light">
+                  {order.order_status || 'confirmed'}
+                </Badge>
+              </Group>
 
-              try {
-                const subscribeUrl = new URL(`/api/subscribers/subscribe`, markketplace.api);
-                console.log(`[subscribe/receipt] -> POST ${subscribeUrl.toString()} email:${email} store:${store.documentId}`);
+              <Divider />
 
-                const response = await fetch(subscribeUrl, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    data: {
-                      Email: email,
-                      stores: [store.documentId],
-                    },
-                  }),
-                });
+              <Stack gap="sm">
+                {details.map((d, i) => (
+                  <Group key={i} justify="space-between" align="flex-start">
+                    <div>
+                      <Text size="sm" fw={500}>{d.name}</Text>
+                      {d.short_description && (
+                        <Text size="xs" c="dimmed">{d.short_description}</Text>
+                      )}
+                      <Text size="xs" c="dimmed">Qty {d.quantity} × {d.currency} {Number(d.unit_price).toFixed(2)}</Text>
+                    </div>
+                    <Text size="sm" fw={600}>{d.currency} {Number(d.total_price).toFixed(2)}</Text>
+                  </Group>
+                ))}
+              </Stack>
 
-                if (!response.ok) {
-                  const body = await response.text();
-                  console.error(`[subscribe/receipt] <- ${response.status}`, body);
-                  throw new Error();
-                }
+              <Divider />
 
-                console.log('[subscribe/receipt] <- success');
-                form.reset();
-                setOpenModal(true);
-              } catch (error) {
-                console.log(error);
-                setOpenErrorModal(true);
-              }
-            }}
-          >
-            <div className="space-y-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Subscribe to {store.title || store.seo?.metaTitle}`s newsletter
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  className="flex-1 rounded-md border-gray-300 dark:border-gray-400 dark:bg-gray-500 shadow-sm focus:border-yellow-500 focus:ring-yellow-500 px-2"
-                  placeholder="your@email.com"
-                />
-                <button
-                  style={{ color: "black" }}
-                  type="submit"
-                  className="px-4 py-2 bg-yellow-400 text-white rounded-md hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
-                >
-                  Subscribe
-                </button>
-              </div>
-            </div>
-          </form>
-        ) : (
-          <p className="text-white">Store information is missing.</p>
+              <Group justify="space-between">
+                <Text fw={700}>Total</Text>
+                <Text fw={800} size="xl">{order.currency} {Number(total).toFixed(2)}</Text>
+              </Group>
+
+              <Text size="xs" c="dimmed">
+                Order reference: <code>{order.uuid}</code>
+              </Text>
+            </Stack>
+          </Card>
         )}
-        <p className="mt-4 text-center text-sm text-gray-50">
-          Join our newsletter to get the latest updates and exclusive offers.
-        </p>
-      </section>
+
+        {/* Newsletter */}
+        {store && (
+          <Card withBorder radius="xl" p="lg">
+            <Stack gap="sm">
+              <Title order={3} size="h4">Stay in the loop</Title>
+              <Text size="sm" c="dimmed">
+                Subscribe to {store.title || store.slug}&apos;s newsletter for updates and offers.
+              </Text>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const email = (e.currentTarget.elements.namedItem("email") as HTMLInputElement).value;
+                  try {
+                    const res = await fetch(new URL("/api/subscribers/subscribe", markketplace.api), {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ data: { Email: email, stores: [store.documentId] } }),
+                    });
+                    if (!res.ok) throw new Error();
+                    (e.target as HTMLFormElement).reset();
+                    setOpenModal(true);
+                  } catch {
+                    setOpenErrorModal(true);
+                  }
+                }}
+              >
+                <Group gap="sm" align="flex-end">
+                  <TextInput
+                    name="email"
+                    type="email"
+                    required
+                    placeholder="your@email.com"
+                    style={{ flex: 1 }}
+                  />
+                  <Button type="submit" variant="filled">Subscribe</Button>
+                </Group>
+              </form>
+            </Stack>
+          </Card>
+        )}
+
+        <Group justify="center">
+          <Button component="a" href={`/${slug}/products`} variant="light">
+            Continue shopping
+          </Button>
+        </Group>
+
+      </Stack>
+
       {openModal && (
         <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex justify-center items-center z-50">
           <SubscriptionModal onClose={() => setOpenModal(false)} />
@@ -215,14 +171,7 @@ export default function ProductDisplay({ params }: ReceiptPageProps) {
       )}
       {openErrorModal && (
         <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex justify-center items-center z-50">
-          <SubscriptionModal
-            error={true}
-            title="Error"
-            message1="Something went wrong."
-            message2="Please try again later or contact support if the issue persists."
-            buttonText="Close"
-            onClose={() => setOpenErrorModal(false)}
-          />
+          <SubscriptionModal error title="Error" message1="Something went wrong." message2="Please try again later." buttonText="Close" onClose={() => setOpenErrorModal(false)} />
         </div>
       )}
     </div>

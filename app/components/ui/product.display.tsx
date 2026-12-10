@@ -8,6 +8,8 @@ import { motion } from 'framer-motion';
 import { Page } from "@/markket/page";
 import PageContent from '@/app/components/ui/page.content';
 import { Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { createOrder, updateOrder, getOrder, getOrderUuid, setOrderUuid } from '@/markket/api.orders';
+import type { OrderDetail } from '@/markket/order';
 
 type GalleryImage = {
   id: string | number;
@@ -15,19 +17,6 @@ type GalleryImage = {
   alternativeText?: string | null;
   formats?: Slide['formats'];
 };
-
-type StoreCartItem = {
-  productSlug: string;
-  productDocumentId: string;
-  quantity: number;
-  tip: number;
-  selectedPriceId: string;
-  prices: Price[];
-};
-
-type StoreCartState = Record<string, { products: StoreCartItem[] }>;
-
-const STORE_CART_STORAGE_KEY = 'markket.cart';
 
 function buildProductGallery(product: Product): GalleryImage[] {
   const gallery: GalleryImage[] = [];
@@ -75,18 +64,6 @@ function externalHostLabel(value?: string) {
   }
 }
 
-function writeStoreCart(storeSlug: string | undefined, item: StoreCartItem) {
-  if (!storeSlug || typeof window === 'undefined') return;
-
-  try {
-    const raw = window.localStorage.getItem(STORE_CART_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) as StoreCartState : {} as StoreCartState;
-    parsed[storeSlug] = { products: [item] };
-    window.localStorage.setItem(STORE_CART_STORAGE_KEY, JSON.stringify(parsed));
-  } catch (error) {
-    console.error('Could not save checkout cart:', error);
-  }
-}
 
 /**
  * ProductDisplay Component
@@ -104,41 +81,81 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
   const [selectedPriceId, setSelectedPriceId] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
   const [tip, setTip] = useState<number>(0);
-  const prices: Price[] = product.prices?.map((price) => ({
+  const [orderLoading, setOrderLoading] = useState(false);
+  const prices: Price[] = (product.prices?.map((price) => ({
     ...price,
     currency: price.currency || "USD",
-  })) || [];
+  })) || []).filter((price) => !price.hidden && !!price.stripe_id);
   const hasExternalPurchaseUrl = Boolean(product?.seo?.metaUrl);
   const externalHost = externalHostLabel(product?.seo?.metaUrl);
+
   const tippingEnabled = Boolean((product.extras || []).find((e: any) => e.key == 'markket:product:tipping')?.content?.enabled);
-  console.log({ prices })
-  const visiblePrices = prices.filter((price) => !price.hidden && !!price.stripe_id);
-  const selectedPrice = visiblePrices.find((price) => price.stripe_id === selectedPriceId) || visiblePrices[0];
+
+  const selectedPrice = prices.find((price) => price.stripe_id === selectedPriceId) || prices[0];
   const selectedInventory = typeof (selectedPrice as any)?.inventory !== 'undefined' && (selectedPrice as any)?.inventory !== null
     ? Number((selectedPrice as any).inventory)
     : undefined;
+
   const maxQuantity = typeof selectedInventory === 'number' && selectedInventory > -1 ? selectedInventory : 99;
   const checkoutHref = `/store/${store?.slug}/checkout`;
-  const checkoutTestQuery = product?.name?.toLowerCase()?.includes('test') ? '&test=1' : '';
 
-  const handleContinueToCheckout = () => {
-    if (!selectedPrice || !store?.slug) return;
+  const handleContinueToCheckout = async () => {
+    if (!selectedPrice || !store?.documentId || !store?.slug) return;
 
-    writeStoreCart(store.slug, {
-      productSlug: product.slug,
-      productDocumentId: product.documentId,
-      quantity,
-      tip,
-      selectedPriceId: selectedPrice.stripe_id || '',
-      prices,
-    });
+    setOrderLoading(true);
+    try {
+      let uuid = getOrderUuid(store.documentId);
+
+      if (!uuid) {
+        uuid = await createOrder(store.documentId, selectedPrice.currency || 'USD');
+        setOrderUuid(store.documentId, uuid);
+      }
+
+      // GET existing order to merge details
+      const existing = await getOrder(uuid);
+      const existingDetails: OrderDetail[] = existing.details || [];
+
+      const unitPrice = Number(selectedPrice.price || 0);
+      const newDetail: OrderDetail = {
+        name: product.name,
+        quantity,
+        unit_price: unitPrice,
+        total_price: unitPrice * quantity,
+        short_description: selectedPrice.name || '',
+        stripe_price_id: selectedPrice.stripe_id,
+        stripe_product_id: product.sku || '',
+        currency: selectedPrice.currency || 'USD',
+      };
+
+      // If same price already in order, replace it; otherwise append
+      const idx = existingDetails.findIndex(d => d.stripe_price_id === newDetail.stripe_price_id);
+      const mergedDetails = idx >= 0
+        ? existingDetails.map((d, i) => i === idx ? newDetail : d)
+        : [...existingDetails, newDetail];
+
+      const total = mergedDetails.reduce((sum, d) => sum + d.total_price, 0) + tip;
+
+      await updateOrder(
+        uuid,
+        total,
+        selectedPrice.currency || 'USD',
+        selectedPrice.billing_type || 'one_time',
+        mergedDetails,
+      );
+
+      window.location.href = checkoutHref;
+    } catch (error) {
+      console.error('Could not create order:', error);
+    } finally {
+      setOrderLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (!selectedPriceId && visiblePrices.length > 0) {
-      setSelectedPriceId(visiblePrices[0].stripe_id || '');
+    if (!selectedPriceId && prices.length > 0) {
+      setSelectedPriceId(prices[0].stripe_id || '');
     }
-  }, [selectedPriceId, visiblePrices]);
+  }, [selectedPriceId, prices]);
 
   return (
     <motion.div
@@ -230,7 +247,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                     Preview on {externalHost}
                   </a>
                 )}
-                {!!(visiblePrices?.length > 0) ? (
+                {!!(prices?.length > 0) ? (
                   <Paper withBorder radius="xl" p="md" className="border-gray-200 bg-white/90 shadow-sm">
                     <Stack gap="md">
                       <Group justify="space-between" align="center">
@@ -239,7 +256,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                           <Text size="sm" c="dimmed">Choose your option and continue to checkout.</Text>
                         </div>
                         <Badge variant="light" radius="xl" color="blue">
-                          {visiblePrices.length} option{visiblePrices.length === 1 ? '' : 's'}
+                          {prices.length} option{prices.length === 1 ? '' : 's'}
                         </Badge>
                       </Group>
 
@@ -248,7 +265,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                         placeholder="Pick a variant..."
                         value={selectedPrice?.stripe_id || ''}
                         onChange={(value) => setSelectedPriceId(value || '')}
-                        data={visiblePrices.map((price) => ({
+                        data={prices.map((price) => ({
                           value: price.stripe_id || '',
                           label: `${(price.name || '').replace(/_/gi, ' ')} - $${price.price} ${price.currency}`,
                         }))}
@@ -286,16 +303,13 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                           {selectedPrice ? `${selectedPrice.currency || 'USD'} ${Number(selectedPrice.price || 0).toFixed(2)}` : 'Select a price to continue'}
                         </Text>
                         <Button
-                          component="a"
-                          href={checkoutHref
-                            ? `${checkoutHref.toString()}?product=${encodeURIComponent(product.slug)}&priceId=${encodeURIComponent(selectedPrice?.stripe_id || '')}&quantity=${encodeURIComponent(String(quantity))}${tippingEnabled ? `&tip=${encodeURIComponent(String(tip))}` : ''}${checkoutTestQuery}`
-                            : '#'}
                           onClick={handleContinueToCheckout}
                           disabled={!selectedPrice || selectedInventory === 0}
+                          loading={orderLoading}
                           variant="filled"
                           color="blue"
                         >
-                          Checkout
+                          Add to cart
                         </Button>
                       </Group>
                     </Stack>

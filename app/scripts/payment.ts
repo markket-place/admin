@@ -10,6 +10,8 @@ export type PaymentLinkOptions = {
   store_id?: string;
   redirect_to_url?: string;
   countries?: string[];
+  /** Order uuid — when present the backend builds the Stripe session from the order */
+  order_uuid?: string;
 };
 
 export const createPaymentLink = async (
@@ -30,6 +32,7 @@ export const createPaymentLink = async (
     store_id: options.store_id,
     redirect_to_url: options?.redirect_to_url || '',
     countries: (options?.countries || []).length > 0 ? options.countries : null,
+    order_uuid: options.order_uuid || undefined,
   };
 
   const request = await fetch(new URL('/api/markket', markketplace.api), {
