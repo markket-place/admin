@@ -54,7 +54,7 @@ export default function SubscriptionClient({ store }: { store: Store }) {
         setInfo({
           email: sub.email,
           active: sub.active,
-          storeName: sub.store?.Name || sub.store?.slug || store.title || store.slug,
+          storeName: sub.store?.name || sub.store?.slug || store.title || store.slug,
           status: sub.status,
           unsubscribedAt: sub.unsubscribed_at ?? null,
         });

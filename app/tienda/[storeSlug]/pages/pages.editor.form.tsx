@@ -205,9 +205,9 @@ export default function PageEditorForm({ storeSlug, mode, itemDocumentId, initia
           throw new Error('Save response was empty and verification failed. Please try saving again.');
         }
 
-        const verifiedPage = verification.data as { documentId?: string; Title?: string; slug?: string };
+        const verifiedPage = verification.data as { documentId?: string; title?: string; slug?: string };
         if (
-          (verifiedPage?.Title && verifiedPage.Title !== payload.Title)
+          (verifiedPage?.title && verifiedPage.title !== payload.title)
           || (verifiedPage?.slug && verifiedPage.slug !== payload.slug)
         ) {
           throw new Error('Save did not persist latest changes yet. Please try again.');

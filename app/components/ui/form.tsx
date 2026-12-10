@@ -188,7 +188,7 @@ const FormItem = ({
           value={form.values.slug}
           {...{ ...inputProps, }}
           onBlur={(e) => {
-            const title = form?.values?.title || form?.values?.Title || form?.values?.Name;
+            const title = form?.values?.title || form?.values?.name;
 
             if (!form.values.slug && title) {
               form.setFieldValue('slug', slugify(title));

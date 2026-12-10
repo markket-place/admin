@@ -267,7 +267,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
 
         <Container size="lg" pb="xl">
           <Stack gap="xl">
-            {(!hasHomePageBlocks && (hasHomePageStory || previewCards.length > 0 || homePage?.Title)) && (
+            {(!hasHomePageBlocks && (hasHomePageStory || previewCards.length > 0 || homePage?.title)) && (
               <Box
                 style={{
                   borderRadius: 22,
@@ -280,7 +280,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                   <Group justify="space-between" align="flex-start" wrap="wrap">
                     <Stack gap={4} maw={560}>
                       <Text fw={700} size="xl" style={{ letterSpacing: '-0.03em' }}>
-                        {homePage?.Title || '(ノ°∀°)ノ⌒･*:.｡. .｡.:*･゜ﾟ･*☆'}
+                        {homePage?.title || '(ノ°∀°)ノ⌒･*:.｡. .｡.:*･゜ﾟ･*☆'}
                       </Text>
                     </Stack>
                     {homePageImage ? (
@@ -430,9 +430,11 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                                 }}
                               />
                               <Stack gap={6} mt="sm">
-                                <Text fw={700} lineClamp={2}>{product.Name}</Text>
+                                <Text fw={700} lineClamp={2}>
+                                  {product.name}
+                                </Text>
                                 <Text size="sm" c="dimmed" lineClamp={2}>
-                                  {compactRich(product.Description, 90) || 'A featured piece from this store.'}
+                                  {compactRich(product.description, 90) || 'A featured piece from this store.'}
                                 </Text>
                               </Stack>
                             </Paper>
@@ -490,7 +492,9 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                                 }}
                               />
                               <Stack gap={6} mt="sm">
-                                <Text fw={700} lineClamp={2}>{post.Title}</Text>
+                                <Text fw={700} lineClamp={2}>
+                                  {post.title}
+                                </Text>
                                 <Text size="sm" c="dimmed" lineClamp={2}>
                                   {compact(post?.SEO?.metaDescription || '') || 'A story from this storefront.'}
                                 </Text>
@@ -551,9 +555,11 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                                 }}
                               />
                               <Stack gap={6} mt="sm">
-                                <Text fw={700} lineClamp={2}>{event.Name}</Text>
+                                <Text fw={700} lineClamp={2}>
+                                  {event.name}
+                                </Text>
                                 <Text size="sm" c="dimmed" lineClamp={2}>
-                                  {compactRich(event.Description, 90) || 'An upcoming event from this store.'}
+                                  {compactRich(event.description, 90) || 'An upcoming event from this store.'}
                                 </Text>
                               </Stack>
                             </Paper>
@@ -619,7 +625,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                                 }}
                               />
                               <Stack gap={6} mt="sm">
-                                <Text fw={700} lineClamp={2}>{page.Title}</Text>
+                                <Text fw={700} lineClamp={2}>{page.title}</Text>
                                 <Text size="sm" c="dimmed" lineClamp={2}>
                                   {compact(page?.SEO?.metaDescription || '', 90) || 'Learn more from this page.'}
                                 </Text>

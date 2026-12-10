@@ -441,8 +441,8 @@ export default async function handler({ entity, credentials, config }) {
 
   // Add store context to Odoo records
   const productData = {
-    name: entity.Name,
-    default_code: entity.SKU,
+    name: entity.name,
+    default_code: entity.sku,
     list_price: entity.usd_price,
     // Namespace by store
     x_markket_store_id: entity.stores?.[0]?.documentId,

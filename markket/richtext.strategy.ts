@@ -8,16 +8,16 @@ export type RichTextContentType = contentTypes | 'store';
 
 export const RICH_TEXT_FIELD_FORMATS: Record<RichTextContentType, Record<string, RichTextFormat>> = {
   page: {
-    Content: 'blocks',
+    content: 'blocks',
   },
   article: {
-    Content: 'blocks',
+    content: 'blocks',
   },
   product: {
-    Description: 'markdown',
+    description: 'markdown',
   },
   event: {
-    Description: 'markdown',
+    description: 'markdown',
   },
   album: {
     content: 'blocks',
@@ -26,7 +26,7 @@ export const RICH_TEXT_FIELD_FORMATS: Record<RichTextContentType, Record<string,
     content: 'blocks',
   },
   store: {
-    Description: 'html',
+    description: 'html',
   },
 };
 

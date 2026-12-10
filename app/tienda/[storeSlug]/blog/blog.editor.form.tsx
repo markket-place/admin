@@ -180,9 +180,9 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
           throw new Error('Save response was empty and verification failed. Please try saving again.');
         }
 
-        const verifiedArticle = verification.data as { documentId?: string; Title?: string; slug?: string };
+        const verifiedArticle = verification.data as { documentId?: string; title?: string; slug?: string };
         if (
-          (verifiedArticle?.Title && verifiedArticle.Title !== payload.Title)
+          (verifiedArticle?.title && verifiedArticle.title !== payload.title)
           || (verifiedArticle?.slug && verifiedArticle.slug !== payload.slug)
         ) {
           throw new Error('Save did not persist latest changes yet. Please try again.');
