@@ -76,8 +76,8 @@ const upload = (item: ContentTypes, kind: supported_kind) => {
     console.log(`uploading:${kind}:${path}:index-${multiIndex}`);
     const storeId = resolveStoreId();
 
-    if (path == 'seo.socialImage' && item?.SEO?.id) {
-      await markket.uploadImage(img, 'socialImage', item.SEO?.id, alt, `common.seo` as _validImageRef, storeId);
+    if (path == 'seo.socialImage' && item?.seo?.id) {
+      await markket.uploadImage(img, 'socialImage', item.seo?.id, alt, `common.seo` as _validImageRef, storeId);
       return;
     }
 

@@ -545,7 +545,7 @@ const FormItem = ({
         </form>
       </Paper>
       <Paper pt="sm">
-        <SEOPreview SEO={form.values?.seo} previewUrl={`/${form.values.slug}`} />
+        <SEOPreview seo={form.values?.seo} previewUrl={`/${form.values.slug}`} />
       </Paper>
     </Container>
   );
