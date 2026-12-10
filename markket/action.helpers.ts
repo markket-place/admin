@@ -14,7 +14,7 @@ export function normalizeImages(body: any, contentType: string) {
   const result = { ...body };
 
   Object.keys(config).forEach((field) => {
-    if (field.startsWith('SEO')) return;
+    if (field.startsWith('seo')) return;
     const value = body[field];
     const isMulti = config[field].multi;
 

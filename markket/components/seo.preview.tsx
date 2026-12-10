@@ -26,12 +26,12 @@ import {
 import { format } from 'date-fns';
 
 type PreviewSEOProps = {
-  SEO: SEO;
+  seo: SEO;
   previewUrl?: string;
 };
 
-const PreviewSEO = ({ SEO, previewUrl }: PreviewSEOProps) => {
-  if (!SEO) return null;
+const PreviewSEO = ({ seo, previewUrl }: PreviewSEOProps) => {
+  if (!seo) return null;
 
   return (
     <Paper withBorder p="md" radius="md">
@@ -60,32 +60,32 @@ const PreviewSEO = ({ SEO, previewUrl }: PreviewSEOProps) => {
                 }}
               >
                 <a href={previewUrl} target='_preview'>
-                  {SEO.metaTitle || 'not set'}
+                  {seo.metaTitle || 'not set'}
                 </a>
               </Text>
               <Group gap={4}>
                 {!previewUrl && <IconWorld size={16} style={{ color: 'var(--mantine-color-green-7)' }} />}
                 {previewUrl && <IconPacman size={16} style={{ color: 'var(--mantine-color-green-7)' }} />}
                 <Text size="xs" c="dimmed" truncate>
-                  {SEO.metaUrl || previewUrl || 'markket.place'}
+                  {seo.metaUrl || previewUrl || 'markket.place'}
                 </Text>
               </Group>
               <Text size="sm" lineClamp={2} c="dark.6">
-                {SEO.metaDescription || ''}
+                {seo.metaDescription || ''}
               </Text>
             </Stack>
           </Paper>
-          {SEO.metaKeywords && <Text c="dimmed" size="xs">{SEO.metaKeywords}</Text>}
+          {seo.metaKeywords && <Text c="dimmed" size="xs">{seo.metaKeywords}</Text>}
         </Stack>
 
         <Group gap="lg" wrap="nowrap">
           <Group gap="xs">
             <ThemeIcon size={24} variant="light">
-              {!SEO.socialImage?.url && (<IconPhoto size={14} />)}
-              {SEO.socialImage?.url && (
-                <a href={SEO.socialImage.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer">
+              {!seo.socialImage?.url && (<IconPhoto size={14} />)}
+              {seo.socialImage?.url && (
+                <a href={seo.socialImage.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer">
                   <img
-                    src={SEO.socialImage.url}
+                    src={seo.socialImage.url}
                     alt="Social Image"
                     style={{ width: rem(28), height: rem(28), objectFit: 'cover' }}
                   />
@@ -94,24 +94,24 @@ const PreviewSEO = ({ SEO, previewUrl }: PreviewSEOProps) => {
             </ThemeIcon>
             <Stack gap={0}>
               <Text size="sm" fw={500}>
-                <a href={SEO?.socialImage?.url || '#'} target="_blank" rel="noopener noreferrer" className="">
+                <a href={seo?.socialImage?.url || '#'} target="_blank" rel="noopener noreferrer" className="">
                   Social Image
                 </a>
               </Text>
               <Text size="xs" c="dimmed">
-                {SEO.socialImage ? 'Set' : 'Not set'}
+                {seo.socialImage ? 'Set' : 'Not set'}
               </Text>
             </Stack>
           </Group>
           <Group gap="xs">
             <ThemeIcon size={24} variant="light">
-              {!SEO.excludeFromSearch && <IconSquareRoundedCheck size={14} />}
-              {SEO.excludeFromSearch && <IconExclamationCircle size={14} />}
+              {!seo.excludeFromSearch && <IconSquareRoundedCheck size={14} />}
+              {seo.excludeFromSearch && <IconExclamationCircle size={14} />}
             </ThemeIcon>
             <Stack gap={0}>
               <Text size="sm" fw={500}>Active</Text>
               <Text size="xs" c="dimmed">
-                {(SEO.excludeFromSearch) ? 'No' : 'Yes'}
+                {(seo.excludeFromSearch) ? 'No' : 'Yes'}
               </Text>
             </Stack>
           </Group>
@@ -122,19 +122,19 @@ const PreviewSEO = ({ SEO, previewUrl }: PreviewSEOProps) => {
             <Stack gap={0}>
               <Text size="sm" fw={500}>Title</Text>
               <Text size="xs" c="dimmed">
-                {(SEO.metaTitle)?.length || 0}/60 chars
+                {(seo.metaTitle)?.length || 0}/60 chars
               </Text>
             </Stack>
           </Group>
           <Group gap="xs">
             <ThemeIcon size={24} variant="light">
-              {!SEO.metaDate && <IconCalendarOff size={14} />}
-              {SEO.metaDate && <IconExclamationCircle size={14} />}
+              {!seo.metaDate && <IconCalendarOff size={14} />}
+              {seo.metaDate && <IconExclamationCircle size={14} />}
             </ThemeIcon>
             <Stack gap={0}>
               <Text size="sm" fw={500}>Meta Date</Text>
               <Text size="xs" c="dimmed">
-                {(SEO.metaDate && format(new Date(SEO.metaDate), 'MMMM d, yyyy')) || 'Not set'}
+                {(seo.metaDate && format(new Date(seo.metaDate), 'MMMM d, yyyy')) || 'Not set'}
               </Text>
             </Stack>
           </Group>
@@ -145,14 +145,14 @@ const PreviewSEO = ({ SEO, previewUrl }: PreviewSEOProps) => {
             <Stack gap={0}>
               <Text size="sm" fw={500}>Author</Text>
               <Text size="xs" c="dimmed">
-                {SEO.metaAuthor || 'Not set'}
+                {seo.metaAuthor || 'Not set'}
               </Text>
             </Stack>
           </Group>
 
-          {SEO.metaUrl && (
+          {seo.metaUrl && (
             <Group gap="xs" ml="auto">
-              <CopyButton value={SEO.metaUrl}>
+              <CopyButton value={seo.metaUrl}>
                 {({ copied, copy }) => (
                   <Tooltip label={copied ? 'Copied!' : 'Copy canonical URL'}>
                     <ActionIcon

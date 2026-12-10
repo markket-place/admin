@@ -496,7 +496,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                                   {post.title}
                                 </Text>
                                 <Text size="sm" c="dimmed" lineClamp={2}>
-                                  {compact(post?.SEO?.metaDescription || '') || 'A story from this storefront.'}
+                                  {compact(post?.seo?.metaDescription || '') || 'A story from this storefront.'}
                                 </Text>
                               </Stack>
                             </Paper>
