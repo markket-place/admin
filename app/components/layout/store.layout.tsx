@@ -1,15 +1,47 @@
 'use client';
 
-import { AppShell, Burger, Container, Group, Button, Text, Stack, Divider, Box, Paper, Anchor } from "@mantine/core";
+import { AppShell, Burger, Container, Group, Button, Text, Stack, Divider, Box, Paper, Anchor, Indicator, ActionIcon } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
 import { useDisclosure } from '@mantine/hooks';
+import { useEffect, useState } from 'react';
 import { Store } from '@/markket/store.d';
 import { StoreVisibility } from '@/markket/store.visibility.d';
 import { markketColors } from '@/markket/colors.config';
 import { useEmbeddedMode } from '@/app/hooks/useEmbeddedMode';
 import AccountButton from '@/app/components/ui/account.button';
+import { orderStorageKey } from '@/markket/api.orders';
+import { IconShoppingCart } from '@tabler/icons-react';
 import './store-navbar.css';
+
+function CartButton({ store }: { store?: Store }) {
+  const [hasCart, setHasCart] = useState(false);
+
+  useEffect(() => {
+    if (!store?.documentId) return;
+    const check = () => setHasCart(!!window.localStorage.getItem(orderStorageKey(store.documentId)));
+    check();
+    window.addEventListener('storage', check);
+    return () => window.removeEventListener('storage', check);
+  }, [store?.documentId]);
+
+  if (!hasCart || !store?.slug) return null;
+
+  return (
+    <Indicator color="gray" size={6}>
+      <ActionIcon
+        component={Link}
+        href={`/${store.slug}/checkout`}
+        variant="subtle"
+        size="lg"
+        aria-label="View cart"
+        title="View cart"
+      >
+        <IconShoppingCart size={22} />
+      </ActionIcon>
+    </Indicator>
+  );
+}
 
 function StoreNavigation({ slug, visibility, onNavigate }: { slug: string; visibility?: StoreVisibility | null; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -220,8 +252,11 @@ export function ClientLayout({
                 ))}
               </Group>
 
-              {/* User Menu */}
-              <AccountButton />
+              {/* Cart + User Menu */}
+              <Group gap="xs">
+                <CartButton store={store} />
+                <AccountButton />
+              </Group>
             </Group>
           </Container>
         </AppShell.Header>

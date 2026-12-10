@@ -3,39 +3,38 @@
 ## 2027
 
 - [ ] markket: newsletter sendgrid sync (add, remove)
-- [ ] tienda: display product orders next to product preview page
 - [ ] item form, display error when save create (store.slug)
-- [ ] edit order status [crm dashboard]
-- [ ] notify buyer of order change
 - [ ] tienda dashboard: validate forms for price/date fields and show clear error states
 - [ ] tienda: item form, display error when save create (store.slug)
 - [ ] auth: magic form & verify better errors
-- [ ] edit order status [crm dashboard]
 - [ ] tienda: product.prices subscription options
+- [ ] tienda: extensions, display edit
 - [ ] storefront: product, display subscription options
 - [ ] tienda: display received invitations
 - [ ] debug: receiving inbox
-- [ ] storefront: not found page custom to store <notfound store>
-- [ ] buyer can easy reply to order email to send via inbox
+- [ ] api: buyer can easy reply to order email to send via inbox
 - [ ] me: debug inbox preview, thread creations
 - [ ] tienda: unauthorized store flashes when redirecting after create store
 - [ ] api: product, articles, categories - search and taxonomy
-- [ ] tienda: ui: product, article, page category
-- [ ] storefront: ui: product page, fixed hegiht slides (pick tallest?)
-- [ ] tienda: ui: read from stripe api
-- [ ] storefront: new design
 - [ ] tienda: edit rich text bugs
 - [ ] tienda: resend an expired team invite
 - [ ] tienda: display product extensions, edit in form
 - [ ] tienda: api: forward slug.markket.place/api to api with store boundaries (enable them iphone apps and  scopes)
 - [ ] storefront: serve static app from bucket slug.markket.place
-- [ ] storefront: tienda: build staitc site with contnet
-- [ ] tienda: host static folder for clients
-- [ ] tienda: text editor review, upgrade, swap
-- [ ] tienda: image upload review, upgrade, swap
+- [ ] storefront: tienda: build staitc site with content (astro run build)
 
 ## 2026
 
+- [ ] storefront: not found page custom to store <notfound store>
+- [ ] tienda: ui: product, article, page category
+- [ ] storefront: ui: product page, fixed hegiht slides (pick tallest?)
+- [ ] tienda: ui: read from stripe api
+- [ ] storefront: new design
+- [ ] tienda: edit order status, shipping info
+- [ ] tienda: display product orders next to product preview page
+- [ ] tienda: host static folder for clients
+- [ ] tienda: text editor review, upgrade, swap
+- [ ] tienda: image upload review, upgrade, swap
 - [ ] storefront: in /receipt, order info, display inbox messages
 - [ ] storefront: in /receipt, order info, post inbox message
 - [ ] storefront: in /receipt, order info, delete(archive) inbox message
@@ -44,7 +43,7 @@
 
 [#241](https://github.com/markket-place/admin/pull/241)
 
-- [ ] storefront: show cart icon if order_id in localstorage
+- [x] storefront: show cart icon if order_id in localstorage
 - [x] storefront: add more products to order, display in /checkout
 - [x] storefront: product: selecting price creates an order, not just redirect to /checkout
 - [x] storefront: better /receipt page, display order info

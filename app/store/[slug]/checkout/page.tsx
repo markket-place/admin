@@ -5,7 +5,7 @@ import { ActionIcon, Badge, Box, Button, Card, Group, Loader, NumberInput, Paper
 import { notifications } from '@mantine/notifications';
 import { strapiClient } from '@/markket/api.strapi';
 import { markketplace } from '@/markket/config';
-import { createOrderStripeLink, getOrder, getOrderUuid, updateOrder } from '@/markket/api.orders';
+import { clearOrderUuid, createOrderStripeLink, getOrder, getOrderUuid, updateOrder } from '@/markket/api.orders';
 import type { Order, OrderDetail } from '@/markket/order';
 import type { Product, Store } from '@/markket';
 
@@ -82,6 +82,8 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
       );
       setOrder(updated);
       setDetails(updated.details || next);
+      // clear localStorage if cart is now empty so the icon disappears
+      if (next.length === 0 && store?.documentId) clearOrderUuid(store.documentId);
     } catch {
       notifications.show({ title: 'Could not update order', message: 'Please try again.', color: 'red' });
     } finally {
