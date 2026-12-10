@@ -1,3 +1,39 @@
+export type OrderDetail = {
+  id?: number;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  short_description?: string;
+  stripe_price_id: string;
+  stripe_product_id: string;
+  currency: string;
+};
+
 export type Order = {
+  id?: number;
   documentId: string;
+  uuid: string;
+  amount: number;
+  currency: string;
+  stripe_payment_id?: string;
+  billing_type?: string;
+  billing_interval?: string | null;
+  billing_interval_count?: number;
+  extra?: Record<string, unknown>;
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string;
+  order_status?: string;
+  details?: OrderDetail[];
+};
+
+export type OrderResponse = {
+  data: Order;
+  meta?: Record<string, unknown>;
+};
+
+/** localStorage key for a store's active order uuid */
+export function orderStorageKey(storeDocumentId: string): string {
+  return `markket:store:${storeDocumentId}:cart`;
 }

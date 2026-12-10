@@ -1,67 +1,23 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Badge, Button, Card, Group, Loader, Paper, Stack, Text, Title, Box } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { ActionIcon, Badge, Box, Button, Card, Group, Loader, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { strapiClient } from '@/markket/api.strapi';
-import { createPaymentLink, type PaymentLinkOptions } from '@/app/scripts/payment';
 import { markketplace } from '@/markket/config';
-import type { Price, Product, Store } from '@/markket';
-
-type CheckoutSelection = {
-  productSlug: string;
-  priceId: string;
-  quantity: number;
-  tip: number;
-};
-
-type StoreCartItem = {
-  productSlug: string;
-  productDocumentId: string;
-  quantity: number;
-  tip: number;
-  selectedPriceId: string;
-  prices: Price[];
-};
-
-type StoreCartState = Record<string, { products: StoreCartItem[] }>;
-
-const STORE_CART_STORAGE_KEY = 'markket.cart';
-
-function parseNumber(value: string | null, fallback: number) {
-  if (value === null) return fallback;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function readStoreCart(storeSlug: string) {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const raw = window.localStorage.getItem(STORE_CART_STORAGE_KEY);
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw) as StoreCartState;
-    const entry = parsed?.[storeSlug];
-    const firstItem = entry?.products?.[0];
-
-    return firstItem || null;
-  } catch (error) {
-    console.error('Could not read checkout cart:', error);
-    return null;
-  }
-}
+import { createOrderStripeLink, getOrder, getOrderUuid, updateOrder } from '@/markket/api.orders';
+import type { Order, OrderDetail } from '@/markket/order';
+import type { Product, Store } from '@/markket';
 
 export default function CheckoutPage({ params }: { params: Promise<{ slug: string }> }) {
-  const searchParams = useSearchParams();
   const [storeSlug, setStoreSlug] = useState('');
   const [store, setStore] = useState<Store | null>(null);
-  const [product, setProduct] = useState<Product | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [details, setDetails] = useState<OrderDetail[]>([]);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [selection, setSelection] = useState<CheckoutSelection | null>(null);
-  const [selectedPrice, setSelectedPrice] = useState<Price | null>(null);
 
   useEffect(() => {
     params.then(({ slug }) => setStoreSlug(slug));
@@ -70,233 +26,196 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
   useEffect(() => {
     if (!storeSlug) return;
 
-    const storedCartItem = readStoreCart(storeSlug);
-    const productSlug = storedCartItem?.productSlug || searchParams.get('product') || '';
-    const priceId = storedCartItem?.selectedPriceId || searchParams.get('priceId') || '';
-    const quantity = Math.max(1, storedCartItem?.quantity || parseNumber(searchParams.get('quantity'), 1));
-    const tip = Math.max(0, storedCartItem?.tip || parseNumber(searchParams.get('tip'), 0));
-
-    setSelection({ productSlug, priceId, quantity, tip });
-
-    async function loadCheckoutData() {
+    async function load() {
       try {
         setLoading(true);
-        const [productResponse, storeResponse] = await Promise.all([
-          productSlug ? strapiClient.getProduct(productSlug, storeSlug) : Promise.resolve({ data: [] as Product[] }),
-          strapiClient.getStore(storeSlug),
-        ]);
-
-        const [productItem] = (productResponse?.data || []) as Product[];
+        const storeResponse = await strapiClient.getStore(storeSlug);
         const [storeItem] = (storeResponse?.data || []) as Store[];
-
-        setProduct(productItem || null);
         setStore(storeItem || null);
+        if (!storeItem?.documentId) return;
 
-        const prices = (storedCartItem?.prices?.length ? storedCartItem.prices : (productItem?.prices || [])) as Price[];
-        const matched = prices.find((price) => String(price.stripe_id || '') === String(priceId));
-        setSelectedPrice(matched || null);
-      } catch (error) {
-        console.error('Failed to load checkout data:', error);
-        notifications.show({
-          title: 'Checkout unavailable',
-          message: 'We could not load your selection. Please go back and try again.',
-          color: 'red',
+        const uuid = getOrderUuid(storeItem.documentId);
+        if (!uuid) return;
+
+        const orderData = await getOrder(uuid);
+        setOrder(orderData);
+        setDetails(orderData.details || []);
+
+        // fetch thumbnails for all line items in parallel
+        const priceIds = (orderData.details || []).map(d => d.stripe_price_id).filter(Boolean);
+        const results = await Promise.all(
+          priceIds.map(id =>
+            strapiClient.fetch<Product>({
+              contentType: 'products',
+              filters: { prices: { stripe_id: { $eq: id } } },
+              populate: 'thumbnail',
+            }).then(r => ({ id, product: (r?.data as Product[])?.[0] }))
+          )
+        );
+        const map: Record<string, string> = {};
+        results.forEach(({ id, product }) => {
+          const thumb = product?.thumbnail?.formats?.small?.url || product?.thumbnail?.url || '';
+          if (id && thumb) map[id] = thumb;
         });
+        setThumbs(map);
+      } catch (error) {
+        console.error('Failed to load checkout:', error);
+        notifications.show({ title: 'Checkout unavailable', message: 'Could not load your order.', color: 'red' });
       } finally {
         setLoading(false);
       }
     }
 
-    loadCheckoutData();
-  }, [searchParams, storeSlug]);
+    load();
+  }, [storeSlug]);
 
-  const checkoutOptions = useMemo<PaymentLinkOptions | null>(() => {
-    if (!product || !store || !selection || !selectedPrice) return null;
-
-    const explicitTestMode = searchParams.get('test') === '1';
-    const legacyTestMode = Boolean(product?.name?.toLowerCase()?.includes('test'));
-    const isTestTransaction = explicitTestMode || legacyTestMode;
-
-    const subtotal = Number(selectedPrice.price || 0) * selection.quantity;
-    const totalPrice = subtotal + selection.tip;
-    const shipsTo = Array.isArray(selectedPrice.ships_to)
-      ? selectedPrice.ships_to.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-      : [];
-    const includesShipping = shipsTo.length > 0;
-    const prices: Price[] = [
-      {
-        ...selectedPrice,
-        quantity: selection.quantity,
-        price: String(selectedPrice.stripe_id || ''),
-        currency: 'usd',
-        unit_amount: selectedPrice.price,
-        Name: selectedPrice.name,
-      } as unknown as Price,
-    ];
-
-    if (selection.tip > 0) {
-      prices.push({
-        unit_amount: String(selection.tip),
-        Currency: 'usd',
-        product: product.sku,
-        quantity: 1,
-        Name: 'Tip',
-      } as unknown as Price);
+  async function pushUpdate(next: OrderDetail[]) {
+    if (!order?.uuid) return;
+    setSaving(true);
+    try {
+      const total = next.reduce((s, d) => s + d.total_price, 0);
+      const updated = await updateOrder(
+        order.uuid, total,
+        order.currency || 'USD',
+        order.billing_type || 'one_time',
+        next,
+      );
+      setOrder(updated);
+      setDetails(updated.details || next);
+    } catch {
+      notifications.show({ title: 'Could not update order', message: 'Please try again.', color: 'red' });
+    } finally {
+      setSaving(false);
     }
+  }
 
-    return {
-      totalPrice,
-      product: product.documentId,
-      prices,
-      includes_shipping: includesShipping,
-      stripe_test: isTestTransaction,
-      store_id: store.documentId,
-      redirect_to_url: new URL(`/${storeSlug}/receipt`, markketplace.markket_url).toString(),
-      countries: shipsTo,
-    };
-  }, [product, selectedPrice, selection, store, storeSlug]);
+  function handleQtyChange(idx: number, qty: number) {
+    const next = details.map((d, i) => i !== idx ? d : {
+      ...d, quantity: qty, total_price: Number((d.unit_price * qty).toFixed(2)),
+    });
+    setDetails(next);
+    pushUpdate(next);
+  }
+
+  function handleRemove(idx: number) {
+    const next = details.filter((_, i) => i !== idx);
+    setDetails(next);
+    pushUpdate(next);
+  }
 
   const onConfirm = async () => {
-    if (!checkoutOptions) {
-      notifications.show({
-        title: 'Selection incomplete',
-        message: 'Please go back and choose a valid option.',
-        color: 'red',
-      });
+    if (!order?.uuid || !store) {
+      notifications.show({ title: 'No order found', message: 'Please go back and select a product.', color: 'red' });
       return;
     }
-
     try {
       setCreating(true);
-      await createPaymentLink(checkoutOptions);
+      const redirectUrl = new URL(`/${storeSlug}/receipt`, markketplace.markket_url).toString();
+      const url = await createOrderStripeLink(order.uuid, redirectUrl);
+      window.location.href = url;
     } catch (error) {
       console.error('Payment link error:', error);
-      notifications.show({
-        title: 'Could not open checkout',
-        message: 'Something went wrong while creating the payment link.',
-        color: 'red',
-      });
+      notifications.show({ title: 'Could not open checkout', message: 'Something went wrong.', color: 'red' });
     } finally {
       setCreating(false);
     }
   };
 
-  const selectedPriceShipsTo = Array.isArray(selectedPrice?.ships_to)
-    ? selectedPrice.ships_to.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    : [];
-  const selectedPriceLabel = selectedPrice
-    ? `${selectedPrice.name || 'Selected option'} · ${selectedPrice.currency || 'USD'} ${Number(selectedPrice.price || 0).toFixed(2)}`
-    : 'No option selected';
-  const isTestTransaction = searchParams.get('test') === '1' || Boolean(product?.name?.toLowerCase()?.includes('test'));
-  const productThumb = product?.thumbnail?.formats?.small?.url || product?.thumbnail?.url || product?.seo?.socialImage?.formats?.small?.url || product?.seo?.socialImage?.url || '';
-
   if (loading) {
-    return (
-      <div className="mx-auto flex max-w-3xl items-center justify-center px-4 py-16">
-        <Loader />
-      </div>
-    );
+    return <div className="mx-auto flex max-w-3xl items-center justify-center px-4 py-16"><Loader /></div>;
   }
 
-  if (!product || !store || !selection || !selectedPrice) {
+  if (!store || !order || details.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <Paper withBorder radius="xl" p="lg">
           <Stack gap="md">
-            <Title order={2}>Checkout unavailable</Title>
-            <Text c="dimmed">We could not find the selected product or price. Go back and choose again.</Text>
-            <Button component="a" href={`/${storeSlug}/products`} variant="light">
-              Back to products
-            </Button>
+            <Title order={2}>No order found</Title>
+            <Text c="dimmed">Go back and select a product to continue.</Text>
+            <Button component="a" href={`/${storeSlug}/products`} variant="light">Back to products</Button>
           </Stack>
         </Paper>
       </div>
     );
   }
 
-  const subtotal = Number(selectedPrice.price || 0) * selection.quantity;
-  const total = subtotal + selection.tip;
+  const total = details.reduce((s, d) => s + d.total_price, 0);
+  const isTest = details.some(d => d.name?.toLowerCase().includes('test'));
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <Stack gap="lg">
         <div>
-          <Title order={1} mb={8}>Confirm your selection</Title>
-          <Text c="dimmed">Take one more look, then continue to payment and we’ll open Stripe checkout for you.</Text>
+          <Title order={1} mb={8}>Your cart</Title>
+          <Text c="dimmed">{store.title || store.slug} · {details.length} item{details.length !== 1 ? 's' : ''}</Text>
         </div>
 
         <Card withBorder radius="xl" p="lg">
           <Stack gap="md">
-            <Group justify="space-between" align="flex-start">
-              <Group gap="md" align="flex-start" wrap="nowrap">
-                <Box
-                  style={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: 18,
-                    overflow: 'hidden',
-                    flexShrink: 0,
-                    background: 'var(--mantine-color-gray-1)',
-                    backgroundImage: productThumb ? `url(${productThumb})` : undefined,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                  }}
-                />
-                <div>
-                  <Title order={3}>{product.name}</Title>
-                  <Text size="sm" c="dimmed">{store.title || store.seo?.metaTitle || store.slug}</Text>
-                </div>
-              </Group>
+            <Group justify="space-between">
+              <Text fw={600}>Items</Text>
               <Group gap={6}>
-                {isTestTransaction && (
-                  <Badge radius="xl" variant="light" color="yellow">
-                    Test payment
-                  </Badge>
-                )}
-                <Badge radius="xl" variant="light">
-                  Checkout
-                </Badge>
+                {isTest && <Badge radius="xl" variant="light" color="yellow">Test</Badge>}
+                <Badge radius="xl" variant="light">{details.length} item{details.length !== 1 ? 's' : ''}</Badge>
               </Group>
             </Group>
 
-            <Paper withBorder radius="lg" p="md" bg="var(--mantine-color-gray-0)">
-              <Stack gap={6}>
-                <Group justify="space-between" align="center">
-                  <Text fw={600}>Cart item</Text>
-                  <Badge variant="light" radius="xl">
-                    1 item
-                  </Badge>
-                </Group>
-                <Text size="sm">{selectedPriceLabel}</Text>
-                <Text size="sm">Quantity: {selection.quantity}</Text>
-                {selection.tip > 0 && <Text size="sm">Tip: ${selection.tip.toFixed(2)}</Text>}
-                {selectedPriceShipsTo.length > 0 ? (
-                  <Text size="sm" c="dimmed">Ships to: {selectedPriceShipsTo.join(', ')}</Text>
-                ) : (
-                  <Text size="sm" c="dimmed">Digital item: no shipping address will be requested at checkout.</Text>
-                )}
-              </Stack>
-            </Paper>
+            <Stack gap="xs">
+              {details.map((detail, i) => (
+                <Paper key={i} withBorder radius="lg" p="sm">
+                  <Group justify="space-between" align="center" wrap="nowrap">
+                    <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                      {thumbs[detail.stripe_price_id] && (
+                        <Box style={{ width: 48, height: 48, borderRadius: 10, flexShrink: 0, backgroundImage: `url(${thumbs[detail.stripe_price_id]})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <Text size="sm" fw={500} truncate>{detail.name}</Text>
+                        {detail.short_description && <Text size="xs" c="dimmed" truncate>{detail.short_description}</Text>}
+                        <Text size="xs" c="dimmed">{detail.currency} {Number(detail.unit_price).toFixed(2)} each</Text>
+                      </div>
+                    </Group>
+                    <Group gap="xs" wrap="nowrap">
+                      <NumberInput
+                        size="xs"
+                        value={detail.quantity}
+                        min={1}
+                        max={99}
+                        style={{ width: 72 }}
+                        disabled={saving}
+                        onChange={v => handleQtyChange(i, Number(v ?? 1))}
+                      />
+                      <Text size="sm" fw={600} style={{ width: 72, textAlign: 'right' }}>
+                        {detail.currency} {Number(detail.total_price).toFixed(2)}
+                      </Text>
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => handleRemove(i)}
+                        aria-label="Remove item"
+                      >
+                        ✕
+                      </ActionIcon>
+                    </Group>
+                  </Group>
+                </Paper>
+              ))}
+            </Stack>
 
             <Group justify="space-between" align="center">
-              <div>
-                <Text size="sm" c="dimmed">Subtotal</Text>
-                <Text fw={600}>${subtotal.toFixed(2)}</Text>
-              </div>
-              <div>
+              <Button component="a" href={`/${storeSlug}/products`} variant="light" size="sm">
+                + Add more
+              </Button>
+              <div style={{ textAlign: 'right' }}>
                 <Text size="sm" c="dimmed">Total</Text>
-                <Text fw={800} size="xl">${total.toFixed(2)}</Text>
+                <Text fw={800} size="xl">{order.currency} {total.toFixed(2)}</Text>
               </div>
             </Group>
 
-            <Group justify="space-between" align="center">
-              <Button component="a" href={`/${storeSlug}/products/${product.slug}`} variant="light">
-                Back
-              </Button>
-              <Button onClick={onConfirm} loading={creating}>
-                Continue to payment
-              </Button>
-            </Group>
+            <Button onClick={onConfirm} loading={creating} disabled={saving || details.length === 0} fullWidth>
+              Continue to payment
+            </Button>
           </Stack>
         </Card>
       </Stack>
