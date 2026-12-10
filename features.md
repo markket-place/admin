@@ -38,6 +38,9 @@
 - [ ] storefront: in /receipt, order info, display inbox messages
 - [ ] storefront: in /receipt, order info, post inbox message
 - [ ] storefront: in /receipt, order info, delete(archive) inbox message
+- [ ] storefront: hotfix: better xp when clearing a cart
+- [ ] storefront: hotfix: better xp when canceling in stripe
+- [ ] storefront: hotfix: ?receipt order must reflect order status
 
 ### 0.9.20
 

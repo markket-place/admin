@@ -161,7 +161,7 @@ export const contentTypeConfig = {
   },
   event: {
     validate: (data: any) => {
-      if (!data?.Name || !data?.slug) {
+      if (!data?.name || !data?.slug) {
         return { valid: false, error: 'Missing required fields for event' };
       }
 

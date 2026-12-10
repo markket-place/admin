@@ -86,6 +86,7 @@ const SectionLabel = ({ num, label, color }: { num: string; label: string; color
   </span>
 );
 
+// ** Instance homepage **/
 const HomePage = ({
   store,
   page,
@@ -95,7 +96,6 @@ const HomePage = ({
   communityEvents = [],
   communityProducts = []
 }: HomePageProps) => {
-  const eventsToDisplay = communityEvents;
 
   return (
     <main className="min-h-screen bg-white text-gray-900 selection:bg-rose-100 selection:text-rose-900 antialiased">
@@ -269,7 +269,7 @@ const HomePage = ({
       )}
 
       {/* ── 03 — EVENTS ──────────────────────────────────── */}
-      {eventsToDisplay.length > 0 && (
+      {communityEvents.length > 0 && (
         <section
           className="py-24 border-t border-gray-100"
           style={{ backgroundColor: `${markketColors.sections.events.light}25` }}
@@ -290,7 +290,7 @@ const HomePage = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {eventsToDisplay.slice(0, 9).map((event: Event) => {
+              {communityEvents.slice(0, 9).map((event: Event) => {
                 const thumbnailUrl = pickBestImage(
                   event?.thumbnail?.formats?.medium?.url,
                   event?.thumbnail?.formats?.small?.url,

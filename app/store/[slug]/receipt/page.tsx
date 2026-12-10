@@ -67,7 +67,8 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-3xl">
             ✓
           </div>
-          <Title order={1} mb={4}>Order confirmed</Title>
+          <Title order={1} mb={4}>
+            Order {order?.order_status === 'paid' ? 'Confirmed' : order?.order_status}</Title>
           <Text c="dimmed" size="lg">
             {store?.title || store?.slug} · Thank you for your purchase
           </Text>
