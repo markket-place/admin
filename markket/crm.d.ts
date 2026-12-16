@@ -2,7 +2,7 @@ export type CrmSubscriberStatus = 'pending' | 'synced' | 'failed';
 
 export interface CrmCustomerSubscriber {
   documentId: string;
-  active: boolean;
+  is_active: boolean;
   sync_status: CrmSubscriberStatus;
   unsubscribed_at: string | null;
 }

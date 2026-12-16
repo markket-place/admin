@@ -9,7 +9,7 @@ export interface Page {
   id: number;
   title: string;
   content: ContentBlock[];
-  active: boolean;
+  is_active: boolean;
   slug: string;
   createdAt: string;
   updatedAt: string;

@@ -26,7 +26,8 @@ const getHomepageData = cache(async () => {
   ] = await Promise.all([
     strapiClient.getStore(),
     strapiClient.getPage('home'),
-    strapiClient.getStores({ page: 1, pageSize: 12 }, { filter: { 'active': { $eq: true } }, sort: 'updatedAt:desc' }),
+    strapiClient.getStores({ page: 1, pageSize: 12 },
+      { filter: { 'is_active': { $eq: true } }, sort: 'updatedAt:desc' }),
     strapiClient.getCommunityPosts({ page: 1, pageSize: 12 }, { sort: 'publishedAt:desc' }),
     strapiClient.getCommunityEvents({ page: 1, pageSize: 24 }, { sort: 'startDate:asc' }),
     strapiClient.getCommunityPages({ page: 1, pageSize: 24 }, { sort: 'createdAt:desc' }),

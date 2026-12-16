@@ -11,8 +11,8 @@ function createPicsumImageUrl(seed: string, width: number, height: number) {
 
 export default function ProductCard({ product, slug }: { product: Product; slug: string }) {
   const contentImage = extractRichTextImageUrl(product.description);
-  const imageUrl = product.slides?.[0]?.formats?.medium?.url ||
-    product?.seo?.socialImage?.url;
+  const imageUrl = product.thumbnail?.url || product?.seo?.socialImage?.url || product.slides?.[0]?.formats?.medium?.url;
+
   const fallbackImageUrl = createPicsumImageUrl(
     [product.name, product.slug, slug].filter(Boolean).join('-') || product.id?.toString() || 'product',
     1200,
@@ -35,7 +35,7 @@ export default function ProductCard({ product, slug }: { product: Product; slug:
                 alt={product.name}
                 className="h-full w-full object-cover transform transition-transform duration-500 group-hover:scale-110"
               />
-              {product.active === false && (
+              {product.is_active === false && (
                 <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
                   <Badge
                     size="lg"

@@ -11,7 +11,7 @@ export const fetchCache = 'force-no-store';
 type StorePayload = {
   store: Store & {
     description?: RichTextValue | null;
-    active?: boolean;
+    is_active?: boolean;
   };
 };
 
@@ -214,7 +214,7 @@ export async function POST(request: Request) {
         socialImage: seo?.socialImage?.id,
       },
       users: [user_id],
-      active: false,
+      is_active: false,
     };
 
     const response = await strapiClient.create('stores', {

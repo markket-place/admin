@@ -41,7 +41,7 @@ export default async function StoresPage() {
             { is_headless: { $null: true } }
           ]
         },
-        sort: 'active:desc,updatedAt:desc'
+        sort: 'is_active:desc,updatedAt:desc'
       }
     ),
     strapiClient.getPage('stores'),

@@ -6,7 +6,7 @@ export interface Extras {
   key: string;
   content: Record<string, any>;
   meta: Record<string, any>;
-  active: boolean;
+  is_active: boolean;
 }
 
 export interface Price {
@@ -24,6 +24,7 @@ export interface Price {
   billing_type?: string;
   billing_interval?: string;
   billing_interval_count?: number;
+  is_sold_out?: boolean;
 }
 
 export interface ImageFormat {
@@ -75,7 +76,7 @@ export interface Product {
   usd_price: number | null;
   description: string | null;
   quantity: number | null;
-  active: boolean | null;
+  is_active: boolean | null;
   attributes: any | null;
   sku: string;
   createdAt: string;

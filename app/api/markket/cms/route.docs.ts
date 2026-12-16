@@ -296,11 +296,11 @@
  *             product:
  *               value:
  *                 product:
- *                   Name: "Sample Product"
- *                   Description: "Product description"
+ *                   name: "Sample Product"
+ *                   description: "Product description"
  *                   slug: "sample-product"
- *                   SKU: "PROD-001"
- *                   PRICES: [{"Price": 19.99, "Currency": "USD", "Name": "Standard"}]
+ *                   sku: "PROD-001"
+ *                   prices: [{"price": 19.99, "currency": "USD", "name": "Standard"}]
  *     responses:
  *       201:
  *         description: Content created successfully

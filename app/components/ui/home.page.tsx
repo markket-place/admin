@@ -587,9 +587,7 @@ const HomePage = ({
               className="px-8 py-4 bg-white text-base font-bold rounded-2xl shadow-xl shadow-black/10 hover:shadow-2xl hover:bg-gray-50 active:scale-95 transition-all duration-150"
               style={{ color: markketColors.rosa.main }}
             >
-              {
-                ['Start a Blog', 'Share your Creations', 'Tell Your Story', 'Build Your Brand'][Math.floor(Math.random() * 4)]
-              }
+              Markkëate
             </Link>
             <Link
               href="/about"
