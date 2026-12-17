@@ -129,7 +129,7 @@ const HomePage = ({
                   className="px-6 py-3 text-sm font-bold text-white rounded-xl shadow-md hover:opacity-95 hover:shadow-lg transition-all active:scale-[0.98]"
                   style={{ backgroundColor: markketColors.rosa.main }}
                 >
-                  Launch Your Custom Storefront
+                  Start a Markkët
                 </Link>
             </div>
           )}
@@ -154,7 +154,7 @@ const HomePage = ({
             <div className="lg:col-span-5 flex flex-col gap-6">
               <p className="text-gray-600 text-lg leading-relaxed font-normal">
                 {store?.seo?.metaDescription ||
-                  'Create beautiful standalone digital storefronts and blog networks for independent creators, artists, and modern agile brands.'}
+                  ' community instance '}
               </p>
               <div>
                 <Link
@@ -162,7 +162,8 @@ const HomePage = ({
                   className="inline-flex items-center gap-2 px-7 py-4 font-bold text-white rounded-2xl shadow-lg shadow-rose-500/10 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 active:translate-y-0"
                   style={{ backgroundColor: markketColors.rosa.main }}
                 >
-                  <IconSparkles size={16} /> Create Account
+                  <IconSparkles size={16} />
+                  Launch your Markkët
                 </Link>
               </div>
             </div>
@@ -576,10 +577,10 @@ const HomePage = ({
 
         <div className="max-w-3xl mx-auto px-4 text-center relative z-10">
           <h2 className="text-4xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
-            Ready to Launch Your Brand?
+            Ready to Launch?
           </h2>
           <p className="text-lg sm:text-xl text-white/90 font-medium mb-10 max-w-xl mx-auto">
-            Join independent creators and modern companies already hosting custom storefronts natively on Markkët.
+            Claim your /markkët
           </p>
           <div className="flex flex-wrap justify-center items-center gap-4">
             <Link

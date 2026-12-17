@@ -354,7 +354,7 @@ export async function PUT(request: NextRequest) {
     const description = getStoreDescription(payload?.store);
     const urls = payload?.store?.urls || [];
     const seo = payload?.store?.seo || {};
-    const active = payload?.store?.active;
+    const active = payload?.store?.is_active;
     const favicon = payload?.store?.favicon;
     const cover = payload?.store?.cover;
     const slides = payload?.store?.slides;

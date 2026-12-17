@@ -638,13 +638,13 @@ export class StrapiClient {
    * Requests stores from the strapi / markket api, including pagination, to display in our /stores ,
    * including filters to search for by some attributes like name, slug, title or description using the same keyword
    */
-  async getStores(paginate: { page: number; pageSize: number }, options: { filter: Record<string, string | number | object>, sort: string }) {
+  async getStores(paginate: { page: number; pageSize: number }, options: { filters: Record<string, string | number | object>, sort: string }) {
     const { sort } = options;
 
     return await this.fetch<Store>({
       contentType: 'stores',
       populate: 'logo,seo,seo.socialImage,favicon,urls',
-      filters: options.filter,
+      filters: options.filters,
       paginate,
       sort,
     });

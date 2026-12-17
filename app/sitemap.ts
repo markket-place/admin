@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     communityEventsResponse,
     communityProductsResponse,
   ] = await Promise.all([
-    strapiClient.getStores({ page: 1, pageSize: SITEMAP_LIMITS.stores }, { filter: { is_active: { $eq: true } }, sort: 'updatedAt:desc' }),
+    strapiClient.getStores({ page: 1, pageSize: SITEMAP_LIMITS.stores }, { filters: { is_active: { $eq: true } }, sort: 'updatedAt:desc' }),
     strapiClient.getCommunityPosts({ page: 1, pageSize: SITEMAP_LIMITS.posts }, { sort: 'publishedAt:desc' }),
     strapiClient.getCommunityPages({ page: 1, pageSize: SITEMAP_LIMITS.pages }, { sort: 'updatedAt:desc' }),
     strapiClient.getCommunityEvents({ page: 1, pageSize: SITEMAP_LIMITS.events }, { sort: 'startDate:asc' }),
