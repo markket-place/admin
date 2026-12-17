@@ -29,7 +29,7 @@ export default function StoresFeed({ initialStores, initialHasMore, pageSize }: 
     try {
       const response = await strapiClient.getStores(
         { page, pageSize },
-        { filter: {}, sort: 'active:desc,updatedAt:desc' },
+        { filters: {}, sort: 'is_active:desc,updatedAt:desc' },
       );
 
       const nextStores = (response?.data || []) as Store[];

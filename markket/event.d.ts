@@ -53,7 +53,7 @@ export interface Event {
   description: string;
   maxCapacity: number | null;
   amountSold: number | null;
-  active: boolean;
+  is_active: boolean;
   stripe_product_id: string | null;
   slug: string;
   createdAt: string;

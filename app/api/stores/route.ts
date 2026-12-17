@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   try {
     const response = await strapiClient.getStores(
       { page, pageSize },
-      { filter: {}, sort: 'active:desc,updatedAt:desc' },
+      { filters: {}, sort: 'is_active:desc,updatedAt:desc' },
     );
 
     return NextResponse.json(response);

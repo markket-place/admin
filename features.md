@@ -41,6 +41,8 @@
 - [ ] storefront: hotfix: better xp when clearing a cart
 - [ ] storefront: hotfix: better xp when canceling in stripe
 - [ ] storefront: hotfix: ?receipt order must reflect order status
+- [ ] storefront: don't redirect right away after checkout to cart
+- [ ] storefront: product.prices , list, details all looking better
 
 ### 0.9.20
 

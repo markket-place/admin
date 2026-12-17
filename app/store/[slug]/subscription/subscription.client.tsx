@@ -21,7 +21,7 @@ import type { Store } from '@/markket/store.d';
 
 type SubscriptionInfo = {
   email: string;
-  active: boolean;
+  is_active: boolean;
   storeName: string;
   status?: string;
   unsubscribedAt?: string | null;
@@ -53,9 +53,9 @@ export default function SubscriptionClient({ store }: { store: Store }) {
         const sub = data?.data ?? data;
         setInfo({
           email: sub.email,
-          active: sub.active,
+          is_active: sub.is_active,
           storeName: sub.store?.name || sub.store?.slug || store.title || store.slug,
-          status: sub.status,
+          status: sub.membership_status,
           unsubscribedAt: sub.unsubscribed_at ?? null,
         });
         setState(sub.active ? 'ready' : 'cancelled');

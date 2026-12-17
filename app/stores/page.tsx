@@ -35,21 +35,21 @@ export default async function StoresPage() {
     strapiClient.getStores(
       { page: 1, pageSize: PAGE_SIZE },
       {
-        filter: {
+        filters: {
           $or: [
             { is_headless: { $eq: false } },
             { is_headless: { $null: true } }
           ]
         },
-        sort: 'active:desc,updatedAt:desc'
+        sort: 'is_active:desc,updatedAt:desc'
       }
     ),
     strapiClient.getPage('stores'),
   ]);
   const store = storeResponse.data?.[0];
   const stores = response?.data || [];
-  const featuredStores = stores.filter((store: any) => Boolean(store?.active));
-  const remainingStores = stores.filter((store: any) => !Boolean(store?.active));
+  const featuredStores = stores.filter((store: any) => Boolean(store?.is_active));
+  const remainingStores = stores.filter((store: any) => !Boolean(store?.is_active));
   const page = pageResponse?.data?.[0] as Page;
 
   return (

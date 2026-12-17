@@ -50,7 +50,7 @@ function toLocalDate(value: string | null | undefined) {
 
 function normalizeCustomerItem(raw: CrmCustomer, index: number): CrmCustomerRow {
   const subscriber = raw.subscriber
-    ? `${raw.subscriber.active ? 'active' : 'inactive'} · ${raw.subscriber.sync_status}`
+    ? `${raw.subscriber.is_active ? 'active' : 'inactive'} · ${raw.subscriber.sync_status}`
     : 'none';
 
   return {
