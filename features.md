@@ -16,33 +16,47 @@
 - [ ] me: debug inbox preview, thread creations
 - [ ] tienda: unauthorized store flashes when redirecting after create store
 - [ ] api: product, articles, categories - search and taxonomy
-- [ ] tienda: edit rich text bugs
 - [ ] tienda: resend an expired team invite
 - [ ] tienda: display product extensions, edit in form
 - [ ] tienda: api: forward slug.markket.place/api to api with store boundaries (enable them iphone apps and  scopes)
 - [ ] storefront: serve static app from bucket slug.markket.place
 - [ ] storefront: tienda: build staitc site with content (astro run build)
+- [ ] tienda: host static folder for clients
 
 ## 2026
 
-- [ ] storefront: not found page custom to store <notfound store>
 - [ ] tienda: ui: product, article, page category
-- [ ] storefront: ui: product page, fixed hegiht slides (pick tallest?)
+- [ ] tienda: edit rich text bugs
 - [ ] tienda: ui: read from stripe api
-- [ ] storefront: new design
 - [ ] tienda: edit order status, shipping info
 - [ ] tienda: display product orders next to product preview page
-- [ ] tienda: host static folder for clients
 - [ ] tienda: text editor review, upgrade, swap
 - [ ] tienda: image upload review, upgrade, swap
 - [ ] storefront: in /receipt, order info, display inbox messages
 - [ ] storefront: in /receipt, order info, post inbox message
 - [ ] storefront: in /receipt, order info, delete(archive) inbox message
+- [ ] storefront: don't redirect right away after checkout to cart
+- [ ] storefront: new design in articles list /store/blog
+- [ ] storefront: new design in pages list /store/about
+- [ ] storefront: new design in page display /store/about/page
+- [ ] storefront: new design in article display /store/blog/article
+
 - [ ] storefront: hotfix: better xp when clearing a cart
 - [ ] storefront: hotfix: better xp when canceling in stripe
-- [ ] storefront: hotfix: ?receipt order must reflect order status
-- [ ] storefront: don't redirect right away after checkout to cart
+- [ ] storefront: not found page custom to store <notfound store>
+
+### 0.11.0
+
 - [ ] storefront: product.prices , list, details all looking better
+- [ ] storefront: new design in homepage /store
+- [ ] storefront: new design in products list /store/products
+- [ ] storefront: hotfix: ?receipt order must reflect order status
+- [ ] storefront: products/list to show a sort of inventory list
+- [ ] storefront: ui: product page, fixed hegiht slides (pick tallest?)
+
+### 0.10.0
+
+- [x] hotfix: attr name changes in api
 
 ### 0.9.20
 
