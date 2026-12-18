@@ -108,7 +108,7 @@ export default function NotFound() {
                 }}
               >
                 <Image
-                  src="https://markketplace.nyc3.digitaloceanspaces.com/uploads/58cff8804c9937ac807737bd8e713acd.png"
+                  src="https://objects.markket.place/uploads/404_fe56938463.avif"
                   width={1200}
                   height={630}
                   alt="Page not found"

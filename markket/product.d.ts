@@ -24,7 +24,6 @@ export interface Price {
   billing_type?: string;
   billing_interval?: string;
   billing_interval_count?: number;
-  is_sold_out?: boolean;
 }
 
 export interface ImageFormat {
@@ -94,6 +93,7 @@ export interface Product {
   stores?: Store[];
   tag: Tag[];
   extras: Extras[];
+  is_sold_out?: boolean;
 }
 
 export interface ProductResponse {

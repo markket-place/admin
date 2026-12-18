@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ActionIcon, Badge, Box, Button, Card, Group, Loader, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Box, Button, Card, Group, Loader, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { strapiClient } from '@/markket/api.strapi';
 import { markketplace } from '@/markket/config';
-import { clearOrderUuid, createOrderStripeLink, getOrder, getOrderUuid, updateOrder } from '@/markket/api.orders';
-import type { Order, OrderDetail } from '@/markket/order';
+import { AvailabilityCheckError, clearOrderUuid, createOrderStripeLink, getOrder, getOrderUuid, updateOrder } from '@/markket/api.orders';
+import type { Order, OrderDetail, AvailabilityIssue } from '@/markket/order';
 import type { Product, Store } from '@/markket';
 
 export default function CheckoutPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -18,6 +18,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [issues, setIssues] = useState<AvailabilityIssue[]>([]);
 
   useEffect(() => {
     params.then(({ slug }) => setStoreSlug(slug));
@@ -71,6 +72,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
 
   async function pushUpdate(next: OrderDetail[]) {
     if (!order?.uuid) return;
+    setIssues([]);
     setSaving(true);
     try {
       const total = next.reduce((s, d) => s + d.total_price, 0);
@@ -105,6 +107,44 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
     pushUpdate(next);
   }
 
+  // Match an issue to a cart line: productName may be "<product> <variant>" or just
+  // the line name; try exact, then containment either direction, then ui_message
+  function issueLineIndex(issue: AvailabilityIssue): number {
+    const candidates = [issue.productName, issue.ui_message].filter(Boolean).map(s => s!.toLowerCase());
+    for (const text of candidates) {
+      const names = details.map(d => ({
+        name: (d.name || '').toLowerCase(),
+        full: `${d.name || ''} ${d.short_description || ''}`.trim().toLowerCase(),
+        short: (d.short_description || '').split(',')[0].trim().toLowerCase(),
+      }));
+      const exact = names.findIndex(n => n.name === text || n.full === text);
+      if (exact >= 0) return exact;
+      const contains = names.findIndex(n => n.name && (text.includes(n.name) || n.name.includes(text)));
+      if (contains >= 0) return contains;
+      // API may send "<line name minus last word> <variant>", e.g. "Elbow Sleeve Medium"
+      const fuzzy = names.findIndex(n => {
+        if (!n.name) return false;
+        const words = n.name.split(/\s+/);
+        const stem = words.slice(0, -1).join(' ');
+        return (stem.length >= 4 && text.includes(stem)) || (n.short && text.includes(n.short));
+      });
+      if (fuzzy >= 0) return fuzzy;
+    }
+    return -1;
+  }
+
+  function applyIssueFix(issue: AvailabilityIssue) {
+    const idx = issueLineIndex(issue);
+    if (idx < 0) return;
+    const available = Number(issue.available ?? 0);
+    if (available > 0) {
+      handleQtyChange(idx, available);
+    } else {
+      handleRemove(idx);
+    }
+    setIssues(prev => prev.filter(i => i !== issue));
+  }
+
   const onConfirm = async () => {
     if (!order?.uuid || !store) {
       notifications.show({ title: 'No order found', message: 'Please go back and select a product.', color: 'red' });
@@ -112,10 +152,15 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
     }
     try {
       setCreating(true);
+      setIssues([]);
       const redirectUrl = new URL(`/${storeSlug}/receipt`, markketplace.markket_url).toString();
       const url = await createOrderStripeLink(order.uuid, redirectUrl);
       window.location.href = url;
     } catch (error) {
+      if (error instanceof AvailabilityCheckError) {
+        setIssues(error.issues);
+        return;
+      }
       console.error('Payment link error:', error);
       notifications.show({ title: 'Could not open checkout', message: 'Something went wrong.', color: 'red' });
     } finally {
@@ -214,6 +259,41 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
                 <Text fw={800} size="xl">{order.currency} {total.toFixed(2)}</Text>
               </div>
             </Group>
+
+            {issues.length > 0 && (
+              <Alert color="yellow" radius="lg" title="Some items are no longer available" variant="light">
+                <Stack gap="xs">
+                  {issues.map((issue, i) => {
+                    const idx = issueLineIndex(issue);
+                    const available = Number(issue.available ?? 0);
+                    const canFix = idx >= 0 && (issue.code === 'INSUFFICIENT_STOCK' || available > 0);
+                    return (
+                      <Group key={i} justify="space-between" align="center" wrap="nowrap" gap="sm">
+                        <Text size="sm">{issue.ui_message}</Text>
+                        {idx >= 0 && (
+                          <Button
+                            size="compact-xs"
+                            variant="light"
+                            color={canFix && available > 0 ? 'yellow' : 'red'}
+                            disabled={saving}
+                            onClick={() => {
+                              if (canFix) {
+                                applyIssueFix(issue);
+                              } else {
+                                handleRemove(idx);
+                                setIssues(prev => prev.filter(i => i !== issue));
+                              }
+                            }}
+                          >
+                            {canFix && available > 0 ? `Update to ${available}` : 'Remove'}
+                          </Button>
+                        )}
+                      </Group>
+                    );
+                  })}
+                </Stack>
+              </Alert>
+            )}
 
             <Button onClick={onConfirm} loading={creating} disabled={saving || details.length === 0} fullWidth>
               Continue to payment

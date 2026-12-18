@@ -364,7 +364,7 @@ export default async function StorePage({
       bg: markketColors.sections.shop.light,
       countLabel: `${visibilityCounts?.products_count ?? publishedProducts.length} products`,
       headline: featuredProduct?.name || 'Featured products',
-      description: compactRich(featuredProduct?.description, 96) || 'Browse your latest drops and essentials in one place.',
+      description: compactRich(featuredProduct?.description, 96),
       hasContent: publishedProducts.length > 0,
       imageUrl: imageOrFallback(
         extractRichTextImageUrl(featuredProduct?.description as any),
@@ -382,7 +382,7 @@ export default async function StorePage({
       bg: markketColors.sections.blog.light,
       countLabel: `${visibilityCounts?.articles_count ?? publishedPosts.length} posts`,
       headline: featuredPost?.title || 'Latest stories',
-      description: compact(featuredPost?.seo?.metaDescription || 'Read stories, updates, and ideas from this store.'),
+      description: compact(featuredPost?.seo?.metaDescription || ''),
       hasContent: publishedPosts.length > 0,
       imageUrl: imageOrFallback(
         extractRichTextImageUrl(featuredPost?.content),
@@ -400,7 +400,7 @@ export default async function StorePage({
       bg: markketColors.sections.events.light,
       countLabel: `${visibilityCounts?.events_count ?? eventsToDisplay.length} events`,
       headline: featuredEvent?.name || 'Upcoming sessions',
-      description: compactRich(featuredEvent?.description, 96) || 'Discover upcoming events, launches, and gatherings.',
+      description: compactRich(featuredEvent?.description, 96),
       hasContent: eventsToDisplay.length > 0,
       imageUrl: imageOrFallback(
         extractRichTextImageUrl(featuredEvent?.description),
@@ -418,7 +418,7 @@ export default async function StorePage({
       bg: markketColors.sections.about.light,
       countLabel: `${visibilityCounts?.pages_count ?? aboutPages.length} pages`,
       headline: featuredAbout?.title || 'About this store',
-      description: compact(featuredAbout?.seo?.metaDescription || store?.seo?.metaDescription || 'Learn the story and explore the world behind this store.'),
+      description: compact(featuredAbout?.seo?.metaDescription || store?.seo?.metaDescription || ''),
       hasContent: aboutPages.length > 0 || hasStoreDescription,
       imageUrl: imageOrFallback(
         extractRichTextImageUrl(featuredAbout?.content),
@@ -433,11 +433,13 @@ export default async function StorePage({
   const showSignalSquares = false;
   const showSectionSquares = false;
 
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
   const sectionLinks = [
     {
       url: `/${slug}/products`,
       title: 'Shop',
-      description: `${visibility?.content_summary?.products_count || 0} products`,
+      description: plural(visibility?.content_summary?.products_count || 0, 'product'),
       show: showShop,
       color: markketColors.sections.shop.main,
       bgColor: markketColors.sections.shop.light,
@@ -446,7 +448,7 @@ export default async function StorePage({
     {
       url: `/${slug}/blog`,
       title: 'Blog',
-      description: `${visibilityCounts?.articles_count ?? publishedPosts.length} articles`,
+      description: plural(visibilityCounts?.articles_count ?? publishedPosts.length, 'article'),
       show: showBlog,
       color: markketColors.sections.blog.main,
       bgColor: markketColors.sections.blog.light,
@@ -457,7 +459,7 @@ export default async function StorePage({
       title: 'Events',
       description: (() => {
         const upcoming = visibilityCounts?.upcoming_events_count ?? upcomingEvents.length;
-        return upcoming > 0 ? `${upcoming} upcoming` : `${eventsToDisplay.length} events`;
+        return upcoming > 0 ? `${upcoming} upcoming` : plural(eventsToDisplay.length, 'event');
       })(),
       show: showEvents,
       color: markketColors.sections.events.main,
@@ -467,7 +469,7 @@ export default async function StorePage({
     {
       url: `/${slug}/about`,
       title: 'About',
-      description: `${visibilityCounts?.pages_count ?? aboutPages.length} pages`,
+      description: plural(visibilityCounts?.pages_count ?? aboutPages.length, 'page'),
       show: showAbout,
       color: markketColors.sections.about.main,
       bgColor: markketColors.sections.about.light,

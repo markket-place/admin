@@ -9,27 +9,30 @@ import {
 import { Store, Page, Article, Event, Product } from "@/markket";
 import PageContent from '@/app/components/ui/page.content';
 import { markketColors } from "@/markket/colors.config";
-import { extractRichTextImageUrl, stripMarkdown } from '@/markket/richtext.utils';
+import { extractRichTextImageUrl, richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
+import { formatPriceRange, summarizePrices, variantPreview } from '@/markket/helpers.prices';
 import { StorefrontCarousel } from '@/app/components/ui/storefront.carousel';
 import { FeatureCard } from '@/app/components/ui/feature.card';
+import { useAuth } from '@/app/providers/auth.provider';
+import { useEffect, useState } from 'react';
 
 const features = [
   {
     icon: IconRocket,
-    title: "Launch Your Stores in Minutes",
-    description: "Sell digital or physical products with secure, payments powered by Stripe",
+    title: "Start selling in minutes",
+    description: "No migration needed — list a few things, take payments with Stripe, ship from home or our warehouse",
     color: markketColors.sections.events.main,
   },
   {
     icon: IconBuildingStore,
-    title: "Explore your Brands",
-    description: "Build without invasive trackers or platform interference",
+    title: "Your store, your brand",
+    description: "A storefront that looks like you — no invasive trackers, no platform interference",
     color: markketColors.sections.shop.main,
   },
   {
     icon: IconSparkles,
-    title: "Headless Flexibility & Control",
-    description: "Customize with open standards, dev tools, and templates",
+    title: "Open and flexible",
+    description: "Built on open standards with dev tools and templates, so you can grow beyond the basics",
     color: markketColors.rosa.main,
   },
 ];
@@ -96,6 +99,14 @@ const HomePage = ({
   communityEvents = [],
   communityProducts = []
 }: HomePageProps) => {
+  const { maybe } = useAuth();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isLoggedIn = mounted && maybe();
 
   return (
     <main className="min-h-screen bg-white text-gray-900 selection:bg-rose-100 selection:text-rose-900 antialiased">
@@ -105,17 +116,17 @@ const HomePage = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-10">
             <div>
-              <SectionLabel num="00" label="Digital Storefronts" color={markketColors.sections.shop.main} />
-              <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-950 mt-1">
+              <SectionLabel num="00" label="The storefronts" color={markketColors.sections.shop.main} />
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-950 mt-1">
                 Shop Independent Creators
-              </h2>
-              <p className="text-gray-500 text-sm mt-1">Explore custom, modern shops built by small businesses and digital makers.</p>
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">Real shops by real people — small businesses, artists and digital makers.</p>
             </div>
             <Link
               href="/stores"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-950 transition-colors group"
             >
-              /stores <IconArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+              All stores <IconArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
 
@@ -123,69 +134,157 @@ const HomePage = ({
             <StorefrontCarousel stores={featuredStores} />
           ) : (
               <div className="flex flex-col items-center justify-center text-center p-16 border-2 border-dashed border-gray-200 rounded-3xl bg-gray-50/50 backdrop-blur-sm">
-                <p className="text-gray-500 mb-4 font-medium text-lg">No stores live just yet — jump in and set up shop!</p>
+                <p className="text-gray-500 mb-4 font-medium text-lg">No stores live yet.</p>
                 <Link
                   href="/auth/magic"
                   className="px-6 py-3 text-sm font-bold text-white rounded-xl shadow-md hover:opacity-95 hover:shadow-lg transition-all active:scale-[0.98]"
                   style={{ backgroundColor: markketColors.rosa.main }}
                 >
-                  Start a Markkët
+                  Open a store
                 </Link>
             </div>
           )}
         </div>
       </section>
 
-      {/* ── 01 — PLATFORM / HERO ───────────────────────────── */}
+      {/* ── 01 — ABOUT THE NETWORK (narrow band) ────────────── */}
       <section
-        className="py-24 border-b border-gray-100 relative overflow-hidden"
+        className="py-10 border-b border-gray-100"
         style={{ backgroundColor: markketColors.neutral.offWhite }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7">
-              <SectionLabel num="01" label="/tienda" />
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-gray-950 mt-2 leading-[1.08]">
-                {store?.seo?.metaTitle || 'Markkët Next'}
-                <br />
-                <span style={{ color: markketColors.rosa.main }}>Content Manager System</span>
-              </h1>
-            </div>
-            <div className="lg:col-span-5 flex flex-col gap-6">
-              <p className="text-gray-600 text-lg leading-relaxed font-normal">
-                {store?.seo?.metaDescription ||
-                  ' community instance '}
-              </p>
-              <div>
-                <Link
-                  href="/auth/magic"
-                  className="inline-flex items-center gap-2 px-7 py-4 font-bold text-white rounded-2xl shadow-lg shadow-rose-500/10 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 active:translate-y-0"
-                  style={{ backgroundColor: markketColors.rosa.main }}
-                >
-                  <IconSparkles size={16} />
-                  Launch your Markkët
-                </Link>
-              </div>
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-10">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-gray-950 whitespace-nowrap">
+              {store?.seo?.metaTitle || 'Small stores, big possibilities'}
+            </h2>
+            <p className="text-gray-500 text-sm leading-relaxed max-w-2xl">
+              {store?.seo?.metaDescription ||
+                'An indie marketplace for makers and small shops. Browse what people are making, buy direct — no algorithms, just the latest from real stores.'}
+            </p>
           </div>
         </div>
       </section>
 
-      {/* ── 02 — BLOG ───────────────────────────────────────── */}
+      {/* ── 02 — SHOP ───────────────────────────────────── */}
+      {communityProducts.length > 0 && (
+        <section
+          className="py-24 border-b border-gray-100"
+          style={{ backgroundColor: `${markketColors.sections.shop.light}25` }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-12">
+              <div>
+                <SectionLabel num="02" label="Shop" color={markketColors.sections.shop.main} />
+                <h2 className="text-3xl font-black text-gray-950 mt-1">Latest products</h2>
+                <p className="text-gray-500 mt-1">New listings from independent stores — art, goods, downloads and services.</p>
+              </div>
+              <Link
+                href="/stores"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 bg-white text-sm font-bold text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all active:scale-[0.98] group"
+              >
+                All stores <IconArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {communityProducts.slice(0, 6).map((product) => {
+                const storeSlug = (product as any)?.stores?.[0]?.slug;
+                const contentImage = extractRichTextImageUrl(product?.description as string);
+                const productImage = pickBestImage(
+                  contentImage,
+                  product?.thumbnail?.url,
+                  product?.slides?.[0]?.formats?.medium?.url,
+                  product?.slides?.[0]?.formats?.small?.url,
+                  product?.slides?.[0]?.formats?.thumbnail?.url,
+                  product?.slides?.[0]?.url,
+                );
+                const href = storeSlug ? `/${storeSlug}/products/${product.slug}` : '/stores';
+                const summary = summarizePrices(product);
+                const price = formatPriceRange(summary);
+                const options = variantPreview(summary);
+                const soldOut = summary.allSoldOut;
+                const storeTitle = (product as any)?.stores?.[0]?.title || storeSlug;
+
+                return (
+                  <Link
+                    key={product.documentId || product.id}
+                    href={href}
+                    className="group flex flex-col h-full overflow-hidden bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                    aria-label={`View product: ${product.name}`}
+                  >
+                    <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
+                      {productImage ? (
+                        <img
+                          src={productImage}
+                          alt={product.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                          loading="lazy"
+                        />
+                      ) : (
+                          <div
+                            className="w-full h-full bg-cover bg-center relative"
+                            style={{ backgroundImage: `url(${createFallbackCoverUrl([product.name, product.slug, storeSlug].filter(Boolean).join('-') || product.id?.toString() || 'product', 900, 520)})` }}
+                          >
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent" />
+                        </div>
+                      )}
+                      {soldOut && (
+                        <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center">
+                          <span className="text-xs font-bold uppercase tracking-widest text-white border border-white/40 rounded-full px-4 py-1.5">Sold out</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col flex-1 p-6">
+                      <div className="flex items-center gap-2 mb-3">
+                        {storeTitle && (
+                          <span className="text-xs font-bold text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-md">{storeTitle}</span>
+                        )}
+                        {options && (
+                          <span className="text-xs text-gray-500 font-medium tracking-wide truncate" title={options}>{options}</span>
+                        )}
+                      </div>
+
+                      <h3 className="text-lg font-bold text-gray-950 group-hover:text-cyan-600 transition-colors line-clamp-2 leading-snug mb-1">
+                        {product.name}
+                      </h3>
+                      <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-4">
+                        {product?.seo?.metaDescription || stripMarkdown(product?.description as string) || `From ${storeTitle || 'an independent store'}.`}
+                      </p>
+
+                      <div className="flex items-center justify-between mt-auto pt-3 border-t border-gray-100">
+                        <span className="text-base font-black text-gray-950 tracking-tight">{price || 'See options'}</span>
+                        <span
+                          className="text-sm font-semibold flex items-center gap-1 group-hover:gap-2 transition-all duration-150"
+                          style={{ color: markketColors.sections.shop.main }}
+                        >
+                          {soldOut ? 'View' : 'Shop'} <IconArrowRight size={14} className="stroke-[2.5]" />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 03 — BLOG ───────────────────────────────────────── */}
       {communityPosts.length > 0 && (
         <section className="py-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-12">
               <div>
-                <SectionLabel num="02" label="Creator Ecosystem Journals" color={markketColors.sections.blog.main} />
-                <h2 className="text-3xl font-black text-gray-950 mt-1">Latest Insights & Stories</h2>
-                <p className="text-gray-500 mt-1">Fresh articles, project diaries, and strategy updates directly from community creators.</p>
+                <SectionLabel num="03" label="Articles" color={markketColors.sections.blog.main} />
+                <h2 className="text-3xl font-black text-gray-950 mt-1">Latest stories</h2>
+                <p className="text-gray-500 mt-1">Articles and updates from store owners.</p>
               </div>
               <Link
                 href="/blog"
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 text-sm font-bold text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all active:scale-[0.98] group"
               >
-                /blog <IconArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+                All articles <IconArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
 
@@ -219,7 +318,7 @@ const HomePage = ({
                     key={post.documentId || post.id}
                     href={href}
                     className="group flex flex-col h-full overflow-hidden bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                    aria-label={`Read fully-optimized article: ${post.title}`}
+                    aria-label={`Read article: ${post.title}`}
                   >
                     <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
                       {coverUrl ? (
@@ -251,14 +350,14 @@ const HomePage = ({
                         {post.title}
                       </h3>
                       <p className="text-sm text-gray-600 line-clamp-3 leading-relaxed mb-4">
-                        {post?.seo?.metaDescription || 'Click to dive deep into this featured community insight piece...'}
+                        {post?.seo?.metaDescription || richTextToPlainText(post?.content)?.slice(0, 160) || `A story from ${post?.store?.title || 'the community'}.`}
                       </p>
 
                       <span
                         className="text-sm font-semibold mt-auto flex items-center gap-1 group-hover:gap-2 transition-all duration-150"
                         style={{ color: markketColors.sections.blog.main }}
                       >
-                        Read full post <IconArrowRight size={14} className="stroke-[2.5]" />
+                        Read <IconArrowRight size={14} className="stroke-[2.5]" />
                       </span>
                     </div>
                   </Link>
@@ -269,7 +368,7 @@ const HomePage = ({
         </section>
       )}
 
-      {/* ── 03 — EVENTS ──────────────────────────────────── */}
+      {/* ── 04 — EVENTS ──────────────────────────────────── */}
       {communityEvents.length > 0 && (
         <section
           className="py-24 border-t border-gray-100"
@@ -278,15 +377,15 @@ const HomePage = ({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-12">
               <div>
-                <SectionLabel num="03" label="Interactive Experiences" color={markketColors.sections.events.main} />
-                <h2 className="text-3xl font-black text-gray-950 mt-1">Join Live Marketplace Events</h2>
-                <p className="text-gray-500 mt-1">Educational workshops, product drops, and global meetups Hosted by store owners.</p>
+                <SectionLabel num="04" label="Events" color={markketColors.sections.events.main} />
+                <h2 className="text-3xl font-black text-gray-950 mt-1">Upcoming events</h2>
+                <p className="text-gray-500 mt-1">Workshops, drops and meetups hosted by store owners.</p>
               </div>
               <Link
                 href="/events"
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 bg-white text-sm font-bold text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all active:scale-[0.98] group"
               >
-                /events <IconArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+                All events <IconArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
 
@@ -318,7 +417,7 @@ const HomePage = ({
                     key={event.documentId || event.id}
                     href={href}
                     className="group flex flex-col h-full overflow-hidden bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                    aria-label={`Register for community event: ${event.name}`}
+                    aria-label={`View event: ${event.name}`}
                   >
                     <div className="relative aspect-video w-full overflow-hidden bg-gray-50">
                       {thumbnailUrl ? (
@@ -353,7 +452,7 @@ const HomePage = ({
                         {event.name}
                       </h3>
                       <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-4">
-                        {event?.seo?.metaDescription || 'Discover dates, speaker bios, topics, and access details for this collective community run workshop.'}
+                        {event?.seo?.metaDescription || stripMarkdown(event?.description as string)?.slice(0, 160) || `Hosted by ${(event as any)?.stores?.[0]?.title || 'a store'}.`}
                       </p>
 
                       <span
@@ -371,127 +470,6 @@ const HomePage = ({
         </section>
       )}
 
-      {/* ── 05 — FEATURES ───────────────────────────────── */}
-      {communityProducts.length > 0 && (
-        <section
-          className="py-20 border-b border-gray-100"
-          style={{ backgroundColor: markketColors.neutral.offWhite }}
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="mb-10">
-              <SectionLabel num="05" label="Core Open Architecture Capabilities" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-              {features.map((feature, index) => (
-                <FeatureCard
-                  key={feature.title}
-                  icon={feature.icon}
-                  title={feature.title}
-                  description={feature.description}
-                  color={feature.color}
-                  index={index}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── 06 — SHOP ───────────────────────────────────── */}
-      {communityProducts.length > 0 && (
-        <section
-          className="py-24"
-          style={{ backgroundColor: `${markketColors.sections.shop.light}25` }}
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-12">
-              <div>
-                <SectionLabel num="06" label="Handpicked Commercial Offerings" color={markketColors.sections.shop.main} />
-                <h2 className="text-3xl font-black text-gray-950 mt-1">Shop Community Top Picks</h2>
-                <p className="text-gray-500 mt-1">Directly purchase digital downloads, visual art templates, physical items, and courses safely.</p>
-              </div>
-              <Link
-                href="/stores"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 bg-white text-sm font-bold text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all active:scale-[0.98] group"
-              >
-                /stores <IconArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {communityProducts.slice(0, 6).map((product) => {
-                const storeSlug = (product as any)?.stores?.[0]?.slug;
-                const contentImage = extractRichTextImageUrl(product?.description as string);
-                const productImage = pickBestImage(
-                  contentImage,
-                  product?.thumbnail?.url,
-                  product?.slides?.[0]?.formats?.medium?.url,
-                  product?.slides?.[0]?.formats?.small?.url,
-                  product?.slides?.[0]?.formats?.thumbnail?.url,
-                  product?.slides?.[0]?.url,
-                );
-                const href = storeSlug ? `/${storeSlug}/products/${product.slug}` : '/stores';
-                const _price = product.usd_price || product.prices?.[0]?.price;
-                const price = _price && _price > 0 ? `$${((_price)).toFixed(2)}` : ' / ';
-
-                return (
-                  <Link
-                    key={product.documentId || product.id}
-                    href={href}
-                    className="group flex flex-col h-full overflow-hidden bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                    aria-label={`Purchase or read specs for: ${product.name}`}
-                  >
-                    <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
-                      {productImage ? (
-                        <img
-                          src={productImage}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                          loading="lazy"
-                        />
-                      ) : (
-                          <div
-                            className="w-full h-full bg-cover bg-center relative"
-                            style={{ backgroundImage: `url(${createFallbackCoverUrl([product.name, product.slug, storeSlug].filter(Boolean).join('-') || product.id?.toString() || 'product', 900, 520)})` }}
-                          >
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent" />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col flex-1 p-6">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="text-xs font-bold text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-md">Market Product</span>
-                        {(product as any)?.stores?.[0]?.title && (
-                          <span className="text-xs text-gray-500 font-medium tracking-wide">{(product as any).stores[0].title}</span>
-                        )}
-                      </div>
-
-                      <h3 className="text-lg font-bold text-gray-950 group-hover:text-cyan-600 transition-colors line-clamp-2 leading-snug mb-1">
-                        {product.name}
-                      </h3>
-                      <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-4">
-                        {product?.seo?.metaDescription || stripMarkdown(product?.description as string) || 'Review sizing, feature sets, technical specifications, and distribution delivery parameters.'}
-                      </p>
-
-                      <div className="flex items-center justify-between mt-auto pt-3 border-t border-gray-100">
-                        <span className="text-base font-black text-gray-950 tracking-tight">{price}</span>
-                        <span
-                          className="text-sm font-semibold flex items-center gap-1 group-hover:gap-2 transition-all duration-150"
-                          style={{ color: markketColors.sections.shop.main }}
-                        >
-                          View Details <IconArrowRight size={14} className="stroke-[2.5]" />
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* ── CUSTOM PAGE CONTENT ───────────────────────────── */}
       {page?.content && (
         <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -499,7 +477,7 @@ const HomePage = ({
         </section>
       )}
 
-      {/* ── 04 — PAGES ──────────────────────────────────── */}
+      {/* ── 05 — PAGES ──────────────────────────────────── */}
       {communityPages.length > 0 && (
         <section
           className="py-24 border-t border-gray-100"
@@ -507,9 +485,9 @@ const HomePage = ({
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-12">
-              <SectionLabel num="04" label="Evergreen Brand Portfolios" color={markketColors.sections.about.main} />
-              <h2 className="text-3xl font-black text-gray-950 mt-1">Profiles from the E-commerce Community</h2>
-              <p className="text-gray-500 mt-1">Read about pages, mission statements, and brand lookbooks from dynamic network shops.</p>
+              <SectionLabel num="05" label="Stores" color={markketColors.sections.about.main} />
+              <h2 className="text-3xl font-black text-gray-950 mt-1">About the stores</h2>
+              <p className="text-gray-500 mt-1">The stories behind the shops.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -527,7 +505,7 @@ const HomePage = ({
                     key={p.documentId || p.id}
                     href={href}
                     className="group flex flex-col p-6 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 h-full"
-                    aria-label={`Explore information index: ${p.title}`}
+                    aria-label={`Read: ${p.title}`}
                   >
                     {logoUrl && (
                       <div className="relative h-24 w-full rounded-xl overflow-hidden bg-gray-100 mb-4 border border-gray-50">
@@ -549,14 +527,14 @@ const HomePage = ({
                         {p.title}
                       </h3>
                       <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-4">
-                        {p.seo?.metaDescription || 'Read through official manifestos, custom landing profiles, and local vendor dynamic documentations.'}
+                        {p.seo?.metaDescription || `More about ${(p as any)?.store?.title || storeSlug || 'this store'}.`}
                       </p>
 
                       <span
                         className="text-sm font-semibold mt-auto pt-2 inline-flex items-center gap-1 group-hover:gap-2 transition-all duration-150"
                         style={{ color: markketColors.sections.about.main }}
                       >
-                        Read directory profile <IconArrowRight size={14} className="stroke-[2.5]" />
+                        Read more <IconArrowRight size={14} className="stroke-[2.5]" />
                       </span>
                     </div>
                   </Link>
@@ -567,35 +545,83 @@ const HomePage = ({
         </section>
       )}
 
+      {/* ── 06 — FEATURES ───────────────────────────────── */}
+      {communityProducts.length > 0 && (
+        <section
+          className="py-20 border-b border-gray-100"
+          style={{ backgroundColor: markketColors.neutral.offWhite }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-10">
+              <SectionLabel num="06" label="Selling" color={markketColors.rosa.main} />
+              <h2 className="text-3xl font-black text-gray-950 mt-1">Simple to start</h2>
+              <p className="text-gray-500 mt-1">List a few things, take payments, and grow at your own pace.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+              {features.map((feature, index) => (
+                <FeatureCard
+                  key={feature.title}
+                  icon={feature.icon}
+                  title={feature.title}
+                  description={feature.description}
+                  color={feature.color}
+                  index={index}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ── CTA ─────────────────────────────────────────── */}
       <section
-        className="py-28 relative overflow-hidden"
+        className="py-20 relative overflow-hidden"
         style={{ background: `linear-gradient(135deg, ${markketColors.rosa.main} 0%, ${markketColors.sections.blog.main} 100%)` }}
       >
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-black/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/3 pointer-events-none" />
 
         <div className="max-w-3xl mx-auto px-4 text-center relative z-10">
-          <h2 className="text-4xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
-            Ready to Launch?
+          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight mb-4">
+            Sell your work online
           </h2>
-          <p className="text-lg sm:text-xl text-white/90 font-medium mb-10 max-w-xl mx-auto">
-            Claim your /markkët
+          <p className="text-base sm:text-lg text-white/90 font-medium mb-8 max-w-xl mx-auto">
+            A simple storefront for physical goods, digital downloads, and events.
           </p>
           <div className="flex flex-wrap justify-center items-center gap-4">
-            <Link
-              href="/auth/magic"
-              className="px-8 py-4 bg-white text-base font-bold rounded-2xl shadow-xl shadow-black/10 hover:shadow-2xl hover:bg-gray-50 active:scale-95 transition-all duration-150"
-              style={{ color: markketColors.rosa.main }}
-            >
-              Markkëate
-            </Link>
-            <Link
-              href="/about"
-              className="px-8 py-4 border border-white/30 text-base font-bold text-white rounded-2xl hover:bg-white/10 hover:border-white/50 active:scale-95 transition-all duration-150 backdrop-blur-sm"
-            >
-              /about
-            </Link>
+            {isLoggedIn ? (
+              <>
+                <Link
+                  href="/me"
+                  className="px-7 py-3.5 bg-white text-base font-bold rounded-2xl shadow-xl shadow-black/10 hover:shadow-2xl hover:bg-gray-50 active:scale-95 transition-all duration-150"
+                  style={{ color: markketColors.rosa.main }}
+                >
+                  Go to your account
+                </Link>
+                <Link
+                  href="/tienda"
+                  className="px-7 py-3.5 border border-white/30 text-base font-bold text-white rounded-2xl hover:bg-white/10 hover:border-white/50 active:scale-95 transition-all duration-150 backdrop-blur-sm"
+                >
+                  View stores
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/auth/magic"
+                  className="px-7 py-3.5 bg-white text-base font-bold rounded-2xl shadow-xl shadow-black/10 hover:shadow-2xl hover:bg-gray-50 active:scale-95 transition-all duration-150"
+                  style={{ color: markketColors.rosa.main }}
+                >
+                  Create your store
+                </Link>
+                <Link
+                  href="/about"
+                  className="px-7 py-3.5 border border-white/30 text-base font-bold text-white rounded-2xl hover:bg-white/10 hover:border-white/50 active:scale-95 transition-all duration-150 backdrop-blur-sm"
+                >
+                  About
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </section>

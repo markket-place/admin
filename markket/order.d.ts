@@ -24,14 +24,42 @@ export type Order = {
   createdAt?: string;
   updatedAt?: string;
   publishedAt?: string;
-  order_status?: string;
+  order_status?: 'open' | 'pending' | 'paid' | 'complete' | 'refunded' | 'shipped' | 'invalid' | 'suspicious' | 'refuted' | string;
+  payment_attempts?: PaymentAttempt[];
   details?: OrderDetail[];
+};
+
+export type PaymentAttempt = {
+  id?: number;
+  timestamp?: string;
+  session_id?: string;
+  buyer_email?: string;
+  payment_attempt_status?: string;
+  reason?: string;
 };
 
 export type OrderResponse = {
   data: Order;
   meta?: Record<string, unknown>;
 };
+
+export type AvailabilityIssueCode =
+  | 'INSUFFICIENT_STOCK'
+  | 'PRODUCT_SOLD_OUT'
+  | 'PRODUCT_INACTIVE'
+  | 'PRICE_HIDDEN'
+  | 'DOES_NOT_SHIP_TO_COUNTRY'
+  | 'PRODUCT_MISSING';
+
+export type AvailabilityIssue = {
+  code: AvailabilityIssueCode;
+  ui_message: string;
+  available?: number;
+  requested?: number;
+  productDocumentId?: string;
+  productName?: string;
+};
+
 
 /** localStorage key for a store's active order uuid */
 export function orderStorageKey(storeDocumentId: string): string {

@@ -1,5 +1,16 @@
 import { markketplace } from '@/markket/config';
-import type { Order, OrderDetail, OrderResponse } from '@/markket/order';
+import type { Order, OrderDetail, OrderResponse, AvailabilityIssue } from '@/markket/order';
+
+/** 400 from POST /api/orders/:uuid/stripe-link when items are no longer purchasable */
+export class AvailabilityCheckError extends Error {
+  issues: AvailabilityIssue[];
+
+  constructor(issues: AvailabilityIssue[]) {
+    super(issues.map((i) => i.ui_message).join(' ') || 'Some items are no longer available.');
+    this.name = 'AvailabilityCheckError';
+    this.issues = issues;
+  }
+}
 
 function apiUrl(path: string): string {
   return `${markketplace.api}${path}`;
@@ -106,6 +117,16 @@ export async function createOrderStripeLink(uuid: string, redirectUrl: string): 
   });
 
   if (!res.ok) {
+    if (res.status === 400) {
+      const body = await res.json().catch(() => null);
+      const error = body?.error;
+      if (error?.details?.code === 'AVAILABILITY_CHECK_FAILED') {
+        throw new AvailabilityCheckError(error.details.issues || []);
+      }
+      if (error?.message || typeof error === 'string') {
+        throw new Error(error?.message || error);
+      }
+    }
     throw new Error(`Failed to create stripe link: ${res.status}`);
   }
 

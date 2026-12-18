@@ -32,6 +32,8 @@
 - [ ] tienda: display product orders next to product preview page
 - [ ] tienda: text editor review, upgrade, swap
 - [ ] tienda: image upload review, upgrade, swap
+- [ ] storefront: pagination
+
 - [ ] storefront: in /receipt, order info, display inbox messages
 - [ ] storefront: in /receipt, order info, post inbox message
 - [ ] storefront: in /receipt, order info, delete(archive) inbox message
@@ -43,16 +45,28 @@
 
 - [ ] storefront: hotfix: better xp when clearing a cart
 - [ ] storefront: hotfix: better xp when canceling in stripe
+
+### 0.12.0
+
+- [ ] markket: new default color palete
+- [ ] markket: search all the markket page (article, product, event, page, store)
+- [ ] storefront: new articles and pages design
 - [ ] storefront: not found page custom to store <notfound store>
+- [ ] storefront: use endpoint send inbox to store
+- [ ] tienda: use endpoint, send inbox to buyer
+- [ ] tienda: use endpoint, add shipping info(updates)
 
 ### 0.11.0
 
-- [ ] storefront: product.prices , list, details all looking better
-- [ ] storefront: new design in homepage /store
-- [ ] storefront: new design in products list /store/products
-- [ ] storefront: hotfix: ?receipt order must reflect order status
-- [ ] storefront: products/list to show a sort of inventory list
-- [ ] storefront: ui: product page, fixed hegiht slides (pick tallest?)
+- [x] storefront: product.prices , list, details all looking better
+- [x] storefront: new design in homepage /store
+- [x] markket: new design in app/page homepage
+- [x] storefront: new design in products list /store/bodega
+- [x] storefront: search products list /store/bodega
+- [x] storefront: hotfix: ?receipt order must reflect order status
+- [x] storefront: products/list to show a sort of inventory list
+- [x] storefront: ui: product page, fixed hegiht slides (pick tallest?)
+- [x] storefront: checkout handles stripe-link 400 availability issues (ui_message, suggested qty)
 
 ### 0.10.0
 
