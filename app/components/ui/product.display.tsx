@@ -10,6 +10,7 @@ import PageContent from '@/app/components/ui/page.content';
 import { Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { createOrder, updateOrder, getOrder, getOrderUuid, setOrderUuid } from '@/markket/api.orders';
 import type { OrderDetail } from '@/markket/order';
+import { formatMoney, isPriceSoldOut, summarizePrices, variantLabel } from '@/markket/helpers.prices';
 
 type GalleryImage = {
   id: string | number;
@@ -91,10 +92,11 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
 
   const tippingEnabled = Boolean((product.extras || []).find((e: any) => e.key == 'markket:product:tipping')?.content?.enabled);
 
+  const summary = summarizePrices(product);
   const selectedPrice = prices.find((price) => price.stripe_id === selectedPriceId) || prices[0];
-  const selectedInventory = typeof (selectedPrice as any)?.inventory !== 'undefined' && (selectedPrice as any)?.inventory !== null
-    ? Number((selectedPrice as any).inventory)
-    : undefined;
+  const selectedInventory = typeof selectedPrice?.inventory === 'number' ? selectedPrice.inventory : undefined;
+  const selectedSoldOut = Boolean(selectedPrice && isPriceSoldOut(selectedPrice)) || Boolean(product.is_sold_out);
+  const lowStock = typeof selectedInventory === 'number' && selectedInventory > 0 && selectedInventory <= 5;
 
   const maxQuantity = typeof selectedInventory === 'number' && selectedInventory > -1 ? selectedInventory : 99;
   const checkoutHref = `/store/${store?.slug}/checkout`;
@@ -153,9 +155,17 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
 
   useEffect(() => {
     if (!selectedPriceId && prices.length > 0) {
-      setSelectedPriceId(prices[0].stripe_id || '');
+      const firstAvailable = prices.find((p) => !isPriceSoldOut(p)) || prices[0];
+      setSelectedPriceId(firstAvailable.stripe_id || '');
     }
   }, [selectedPriceId, prices]);
+
+  // Keep quantity within the selected variant's stock when switching variants
+  useEffect(() => {
+    if (typeof selectedInventory === 'number' && selectedInventory > 0 && quantity > selectedInventory) {
+      setQuantity(selectedInventory);
+    }
+  }, [selectedInventory, quantity]);
 
   return (
     <motion.div
@@ -178,7 +188,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
         <div className="flex flex-col">
           <motion.div
             layoutId="main-image"
-            className="aspect-w-4 aspect-h-3 sm:aspect-w-3 sm:aspect-h-2 rounded-lg overflow-hidden bg-gray-100"
+            className="aspect-square rounded-lg overflow-hidden bg-gray-100"
           >
             <UnstyledButton
               component="button"
@@ -223,7 +233,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
             </div>
 
             <div className="mt-6 prose prose-sm max-w-none">
-              <ProductPrice prices={prices} />
+              <ProductPrice prices={prices} summary={summary} />
               <Title order={2} size="h3" mb={40}>
                 Product Description
               </Title>
@@ -262,12 +272,13 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
 
                       <Select
                         label="Choose an option"
-                        placeholder="Pick a variant..."
+                        placeholder="Pick a size / color..."
                         value={selectedPrice?.stripe_id || ''}
                         onChange={(value) => setSelectedPriceId(value || '')}
                         data={prices.map((price) => ({
                           value: price.stripe_id || '',
-                          label: `${(price.name || '').replace(/_/gi, ' ')} - $${price.price} ${price.currency}`,
+                          label: `${variantLabel(price)} · ${formatMoney(Number(price.price), price.currency)}${isPriceSoldOut(price) ? ' — Sold out' : ''}`,
+                          disabled: isPriceSoldOut(price),
                         }))}
                         required
                         clearable={false}
@@ -294,22 +305,24 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                         )}
                       </Group>
 
-                      {selectedInventory === 0 && (
-                        <Text size="sm" c="red" fw={600}>Out of stock</Text>
-                      )}
+                      {selectedSoldOut ? (
+                        <Text size="sm" c="red" fw={600}>Sold out</Text>
+                      ) : lowStock ? (
+                        <Text size="sm" c="orange" fw={600}>Only {selectedInventory} left</Text>
+                      ) : null}
 
                       <Group justify="space-between" align="center">
                         <Text size="sm" c="dimmed">
-                          {selectedPrice ? `${selectedPrice.currency || 'USD'} ${Number(selectedPrice.price || 0).toFixed(2)}` : 'Select a price to continue'}
+                          {selectedPrice ? formatMoney(Number(selectedPrice.price || 0), selectedPrice.currency) : 'Select an option to continue'}
                         </Text>
                         <Button
                           onClick={handleContinueToCheckout}
-                          disabled={!selectedPrice || selectedInventory === 0}
+                          disabled={!selectedPrice || selectedSoldOut || product.is_active === false}
                           loading={orderLoading}
                           variant="filled"
                           color="blue"
                         >
-                          Add to cart
+                          {selectedSoldOut ? 'Sold out' : 'Add to cart'}
                         </Button>
                       </Group>
                     </Stack>
@@ -368,11 +381,12 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
   );
 };
 
-function ProductPrice({ prices }: { prices: Price[] }) {
-  if (!prices.length) return null;
-  const first = prices[0];
-  const currency = first.currency || 'USD';
-  const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(Number(first.price));
+function ProductPrice({ prices, summary }: { prices: Price[]; summary: ReturnType<typeof summarizePrices> }) {
+  if (!prices.length || summary.min === null) return null;
+  const samePrice = summary.min === summary.max;
+  const formatted = samePrice
+    ? formatMoney(summary.min, summary.currency)
+    : `${formatMoney(summary.min, summary.currency)} – ${formatMoney(summary.max!, summary.currency)}`;
 
   return (
     <div className="flex items-center gap-2">
@@ -381,8 +395,11 @@ function ProductPrice({ prices }: { prices: Price[] }) {
       </span>
       {prices.length > 1 && (
         <span className="text-sm text-gray-500">
-          +{prices.length - 1} more options
+          {prices.length} sizes / colors
         </span>
+      )}
+      {summary.allSoldOut && (
+        <Badge color="red" variant="light" radius="xl">Sold out</Badge>
       )}
     </div>
   );
@@ -399,7 +416,7 @@ function SlideImage({ slide, onClick, isSelected }: {
       whileTap={{ scale: 0.95 }}
       onClick={onClick}
       className={`
-        relative aspect-w-1 aspect-h-1 rounded-md overflow-hidden
+        relative aspect-square rounded-md overflow-hidden
         ${isSelected ? 'ring-2 ring-blue-500' : 'ring-1 ring-gray-200'}
         transition duration-200 ease-in-out
       `}
@@ -415,12 +432,12 @@ function SlideImage({ slide, onClick, isSelected }: {
 
 export const MainImage = ({ image, title }: { image?: GalleryImage; title: string }) => {
   return (
-    <div className="relative h-full">
+    <div className="relative h-full w-full">
       {image?.url ? (
         <img
           src={image?.formats?.large?.url || image?.url}
           alt={image?.alternativeText || title}
-          className="w-full h-full object-contain"
+          className="absolute inset-0 w-full h-full object-cover"
           loading="eager"
         />
       ) : (

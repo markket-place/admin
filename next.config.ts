@@ -149,20 +149,6 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'markketplace.nyc3.cdn.digitaloceanspaces.com',
-        port: '',
-        pathname: '/**',
-        search: '',
-      },
-      {
-        protocol: 'https',
-        hostname: 'markketplace.nyc3.digitaloceanspaces.com',
-        port: '',
-        pathname: '/**',
-        search: '',
-      },
-      {
-        protocol: 'https',
         hostname: 'markket-storage-yz8z7g6wj.t3.storageapi.dev',
         port: '',
         pathname: '/**',

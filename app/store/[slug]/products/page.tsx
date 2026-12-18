@@ -15,9 +15,10 @@ import {
   Group,
   Button,
 } from "@mantine/core";
-import { IconShoppingBag, IconMail } from '@tabler/icons-react';
+import { IconShoppingBag, IconMail, IconBuildingWarehouse } from '@tabler/icons-react';
 import StorePageHeader from "@/app/components/ui/store.page.header";
 import { markketColors } from '@/markket/colors.config';
+import { summarizePrices } from '@/markket/helpers.prices';
 import { cache } from 'react';
 import './product-list.css';
 import './product-page-effects.css';
@@ -54,7 +55,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     defaultTitle: `Shop`,
     defaultDescription: productCount > 0
       ? `Browse ${productCount} products. ${productNames.slice(0, 3).join(', ')}${productNames.length > 3 ? ' and more' : ''}.`
-      : `Discover our curated collection of quality products.`,
+      : `Products from ${slug} on Markkët.`,
     keywords: ['products', 'shop', 'buy', 'ecommerce', ...productNames.slice(0, 5)],
   });
 }; export default async function ProductPage({ params }: ProductPageProps) {
@@ -79,13 +80,18 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     { sort: "createdAt:desc", filter: "" },
     slug
   );
-  const products = productsResponse?.data || [];
+  const products = [...(productsResponse?.data || [])].sort((a, b) => {
+    // Available products first; sold-out stay visible (scarcity signal) but sink down
+    const aOut = summarizePrices(a as Product).allSoldOut || (a as Product).is_active === false ? 1 : 0;
+    const bOut = summarizePrices(b as Product).allSoldOut || (b as Product).is_active === false ? 1 : 0;
+    return aOut - bOut;
+  });
 
   const title = StoreProductPage?.title || `${store?.title} Products`;
   const description =
     page?.seo?.metaDescription ||
     store?.seo?.metaDescription ||
-    `Discover the latest collection from ${store?.title || 'this storefront'}, from signature pieces to fresh arrivals.`;
+    `Products from ${store?.title || 'this store'} — sizes, colors and availability.`;
 
   return (
     <Container size="lg" py="xl">
@@ -98,10 +104,26 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         iconColor={markketColors.sections.shop.main}
       />
 
+      {products.length > 0 && (
+        <Group justify="flex-end" mb="sm">
+          <Button
+            component="a"
+            href={`/${slug}/bodega`}
+            variant="subtle"
+            radius="xl"
+            size="xs"
+            leftSection={<IconBuildingWarehouse size={14} />}
+            style={{ color: markketColors.neutral.darkGray }}
+          >
+            Bodega view — scan all sizes &amp; stock
+          </Button>
+        </Group>
+      )}
+
       <Box mb={40}>
         {products.length > 0 ? (
           <SimpleGrid
-            cols={{ base: 1, sm: 2 }}
+            cols={{ base: 1, sm: 2, lg: 3 }}
             spacing="lg"
             verticalSpacing="lg"
             className="product-grid"
@@ -117,10 +139,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         ) : (
             <Paper p="xl" withBorder radius="xl" ta="center" style={{ borderColor: `${markketColors.sections.shop.main}33` }}>
               <Text size="lg" fw={600} style={{ color: markketColors.neutral.charcoal }}>
-                The shop is being prepared.
+                No products yet.
               </Text>
               <Text c="dimmed" mt={6}>
-                Products will appear here as soon as new items are added.
+                New items will show up here.
             </Text>
           </Paper>
         )}

@@ -414,18 +414,28 @@ export class StrapiClient {
     });
   }
 
-  async getProducts(paginate: { page: number; pageSize: number }, options: { filter: string, sort: string }, store_slug: string) {
-    const { sort } = options;
+  async getProducts(paginate: { page: number; pageSize: number }, options: { filter: string, sort: string, search?: string }, store_slug: string) {
+    const { sort, search } = options;
+    const trimmed = search?.trim();
 
     return this.fetch({
       contentType: 'products',
-      filters:
-      {
+      filters: {
         stores: {
           slug: {
             $eq: store_slug,
           }
-        }
+        },
+        ...(trimmed
+          ? {
+              $or: [
+                { name: { $containsi: trimmed } },
+                { description: { $containsi: trimmed } },
+                { sku: { $containsi: trimmed } },
+                { prices: { name: { $containsi: trimmed } } },
+              ],
+            }
+          : {}),
       },
       sort,
       paginate,

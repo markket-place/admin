@@ -19,7 +19,7 @@ const fmt = (n: number) => n.toString().padStart(2, '0');
 const getDesc = (store?: Store) =>
   store?.seo?.metaDescription ||
   store?.seo?.metaTitle ||
-  'Independent storefront on the Markketplace network.';
+  ' ~ ';
 
 export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
   const [selectedIdx, setSelectedIdx] = useState(0);

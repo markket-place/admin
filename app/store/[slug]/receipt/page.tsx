@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { strapiClient } from "@/markket/api.strapi";
 import { Store } from "@/markket/store";
 import SubscriptionModal from "./SubscriptionModal";
@@ -20,6 +20,7 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
   const [store, setStore] = useState<Store | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const storeDocIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
@@ -27,6 +28,7 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
         const storeResponse = await strapiClient.getStore(slug);
         const storeItem = storeResponse?.data?.[0] ?? null;
         setStore(storeItem);
+        storeDocIdRef.current = storeItem?.documentId ?? null;
 
         const urlParams = new URLSearchParams(window.location.search);
         const orderUuid = urlParams.get("order_id") || (storeItem?.documentId ? getOrderUuid(storeItem.documentId) : null);
@@ -34,7 +36,6 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
         if (orderUuid) {
           const orderData = await getOrder(orderUuid);
           setOrder(orderData);
-          if (storeItem?.documentId) clearOrderUuid(storeItem.documentId);
         }
       } catch (error) {
         console.error("Error fetching receipt data:", error);
@@ -46,6 +47,34 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
     fetchData();
   }, [slug]);
 
+  const orderUuid = order?.uuid;
+  const orderStatus = (order?.order_status || '').toLowerCase();
+  // API statuses: open, pending, paid, complete, refunded, shipped, invalid, suspicious, refuted
+  const isSettled = ['paid', 'complete', 'shipped'].includes(orderStatus);
+  const isPending = !!orderUuid && (orderStatus === '' || orderStatus === 'open' || orderStatus === 'pending');
+
+  // The Stripe webhook may land after the redirect — poll while payment is still settling
+  useEffect(() => {
+    if (!isPending || !orderUuid) return;
+    let attempts = 0;
+    const interval = setInterval(async () => {
+      attempts += 1;
+      try {
+        const fresh = await getOrder(orderUuid);
+        setOrder(fresh);
+      } catch {
+        // keep showing last known state
+      }
+      if (attempts >= 10) clearInterval(interval);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [isPending, orderUuid]);
+
+  // Only forget the cart once payment is confirmed
+  useEffect(() => {
+    if (isSettled && storeDocIdRef.current) clearOrderUuid(storeDocIdRef.current);
+  }, [isSettled]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
@@ -56,7 +85,20 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
 
   const details = order?.details || [];
   const total = order?.amount ?? details.reduce((s, d) => s + d.total_price, 0);
-  const statusColor = order?.order_status === 'paid' ? 'green' : order?.order_status === 'pending' ? 'yellow' : 'gray';
+
+  const statusView = orderStatus === 'paid'
+    ? { icon: '✓', iconBg: 'bg-green-50', color: 'green', title: 'Order Confirmed', subtitle: 'Thank you for your purchase' }
+    : orderStatus === 'shipped'
+      ? { icon: '📦', iconBg: 'bg-green-50', color: 'green', title: 'Order Shipped', subtitle: 'Your order is on its way' }
+      : orderStatus === 'complete'
+        ? { icon: '✓', iconBg: 'bg-green-50', color: 'green', title: 'Order Complete', subtitle: 'Thank you for your purchase' }
+        : isPending
+          ? { icon: '⏳', iconBg: 'bg-yellow-50', color: 'yellow', title: 'Confirming your payment', subtitle: 'This usually takes a few seconds — this page updates automatically' }
+          : orderStatus === 'refunded' || orderStatus === 'refuted'
+            ? { icon: '↩', iconBg: 'bg-gray-100', color: 'gray', title: 'Order refunded', subtitle: 'This order has been refunded' }
+            : orderStatus === 'invalid' || orderStatus === 'suspicious'
+              ? { icon: '✕', iconBg: 'bg-red-50', color: 'red', title: 'Payment not completed', subtitle: 'This order could not be processed' }
+              : { icon: '🧾', iconBg: 'bg-gray-100', color: 'gray', title: order?.order_status ? `Order ${order.order_status}` : 'Order details', subtitle: 'Here is your order summary' };
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
@@ -64,13 +106,12 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
 
         {/* Hero */}
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-3xl">
-            ✓
+          <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${statusView.iconBg} text-3xl`}>
+            {statusView.icon}
           </div>
-          <Title order={1} mb={4}>
-            Order {order?.order_status === 'paid' ? 'Confirmed' : order?.order_status}</Title>
+          <Title order={1} mb={4}>{statusView.title}</Title>
           <Text c="dimmed" size="lg">
-            {store?.title || store?.slug} · Thank you for your purchase
+            {store?.title || store?.slug} · {statusView.subtitle}
           </Text>
         </div>
 
@@ -80,8 +121,8 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
             <Stack gap="md">
               <Group justify="space-between" align="center">
                 <Text fw={700} size="lg">Order summary</Text>
-                <Badge radius="xl" color={statusColor} variant="light">
-                  {order.order_status || 'confirmed'}
+                <Badge radius="xl" color={statusView.color} variant="light">
+                  {order.order_status || 'pending'}
                 </Badge>
               </Group>
 
@@ -158,6 +199,11 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
         )}
 
         <Group justify="center">
+          {(orderStatus === 'invalid' || orderStatus === 'suspicious') && (
+            <Button component="a" href={`/store/${slug}/checkout`} variant="filled" color="dark">
+              Try payment again
+            </Button>
+          )}
           <Button component="a" href={`/${slug}/products`} variant="light">
             Continue shopping
           </Button>
