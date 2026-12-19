@@ -56,9 +56,9 @@ type LinkProfile = {
 };
 
 function detectLinkProfile(url: string): LinkProfile {
-  if (!url) return { Icon: IconWorld, color: '#00BCD4', suggestedLabel: 'Website' };
+  if (!url) return { Icon: IconWorld, color: '#5E97C4', suggestedLabel: 'Website' };
   const lower = url.toLowerCase();
-  if (lower.includes('instagram.com')) return { Icon: IconBrandInstagram, color: '#E4007C', suggestedLabel: 'Instagram' };
+  if (lower.includes('instagram.com')) return { Icon: IconBrandInstagram, color: '#2547D0', suggestedLabel: 'Instagram' };
   if (lower.includes('twitter.com') || lower.includes('x.com')) return { Icon: IconBrandX, color: '#424242', suggestedLabel: 'X' };
   if (lower.includes('youtube.com') || lower.includes('youtu.be')) return { Icon: IconBrandYoutube, color: '#F44336', suggestedLabel: 'YouTube' };
   if (lower.includes('facebook.com') || lower.includes('fb.com')) return { Icon: IconBrandFacebook, color: '#1877F2', suggestedLabel: 'Facebook' };
@@ -72,7 +72,7 @@ function detectLinkProfile(url: string): LinkProfile {
   if (lower.includes('pinterest.com')) return { Icon: IconBrandPinterest, color: '#E60023', suggestedLabel: 'Pinterest' };
   if (lower.includes('apple.com') || lower.includes('music.apple') || lower.includes('podcasts.apple')) return { Icon: IconBrandApple, color: '#424242', suggestedLabel: 'Apple' };
   if (lower.includes('soundcloud.com')) return { Icon: IconBrandSoundcloud, color: '#FF5500', suggestedLabel: 'SoundCloud' };
-  return { Icon: IconWorld, color: '#00BCD4', suggestedLabel: 'Website' };
+  return { Icon: IconWorld, color: '#5E97C4', suggestedLabel: 'Website' };
 }
 
 function extractDomain(url: string): string {

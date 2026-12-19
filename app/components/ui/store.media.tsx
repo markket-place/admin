@@ -610,7 +610,7 @@ export default function StoreMedia({ store, onUpdate, onRefresh, onSaveSlides }:
                   minWidth: 90,
                   height: 74,
                   borderRadius: 10,
-                  border: active ? '2px solid #e4007c' : '1px solid rgba(15,23,42,0.14)',
+                  border: active ? '2px solid #2547D0' : '1px solid rgba(15,23,42,0.14)',
                   background: slot.src
                     ? `url(${slot.src}) center/cover no-repeat`
                     : 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
@@ -621,7 +621,7 @@ export default function StoreMedia({ store, onUpdate, onRefresh, onSaveSlides }:
                   position: 'relative',
                   transition: 'transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
                   transform: active ? 'translateY(-1px)' : 'translateY(0px)',
-                  boxShadow: active ? '0 4px 12px rgba(228, 0, 124, 0.2)' : 'none',
+                  boxShadow: active ? '0 4px 12px rgba(37, 71, 208, 0.2)' : 'none',
                 }}
               >
                 {!slot.src && <IconPhoto size={18} opacity={0.45} />}

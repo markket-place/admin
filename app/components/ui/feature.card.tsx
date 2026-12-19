@@ -15,7 +15,7 @@ export function FeatureCard({
   icon: Icon,
   title,
   description,
-  color = '#00bcd4',
+  color = '#5E97C4',
   index = 0,
 }: FeatureCardProps) {
   return (

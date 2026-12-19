@@ -120,7 +120,7 @@ export default async function StoreCrosslinks({ slug, store, items = [], current
                   width: rem(64),
                   height: rem(64),
                   borderRadius: rem(16),
-                  background: 'linear-gradient(135deg, #e0f7fa 0%, #fce4ec 100%)',
+                  background: 'linear-gradient(135deg, #EAF4FB 0%, #ECEDF0 100%)',
                   flexShrink: 0,
                 }}
               />

@@ -23,7 +23,7 @@ const cards = [
     note: 'Border / dashed ghost',
     image:
       'https://nyc3.digitaloceanspaces.com/markketplace/brass_monkey_SST_21_Ja_Fy_Tc_unsplash_389f29d17c.jpg',
-    tint: 'rgba(228, 0, 124, 0.24)',
+    tint: 'rgba(37, 71, 208, 0.24)',
   },
 ];
 

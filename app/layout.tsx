@@ -115,13 +115,16 @@ const toMantineTuple = (colors: readonly string[]) => colors as MantineColorsTup
 
 const theme = createTheme({
   colors: {
+    cobalt: toMantineTuple(markketMantineColors.cobalt),
+    babyBlue: toMantineTuple(markketMantineColors.babyBlue),
+    graphite: toMantineTuple(markketMantineColors.graphite),
     rosa: toMantineTuple(markketMantineColors.rosa),
     cyan: toMantineTuple(markketMantineColors.cyan),
     magenta: toMantineTuple(markketMantineColors.magenta),
     sand: toMantineTuple(markketMantineColors.sand),
     charcoal: toMantineTuple(markketMantineColors.charcoal),
   },
-  primaryColor: 'rosa',
+  primaryColor: 'cobalt',
   defaultRadius: 'md',
 });
 

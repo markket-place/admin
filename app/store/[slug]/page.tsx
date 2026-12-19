@@ -508,6 +508,7 @@ export default async function StorePage({
       storeImages={storeImages}
       shouldShowEmptyLaunchState={shouldShowEmptyLaunchState}
       sectionLinks={sectionLinks}
+      productsCount={Math.max(visibilityCounts?.products_count || 0, publishedProducts.length)}
     />
   );
 };

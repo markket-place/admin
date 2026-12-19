@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Container, Title, Text, Stack, Paper, Box, Overlay, Group, Badge, SimpleGrid } from "@mantine/core";
-import { IconArrowRight, IconShoppingBag, IconBuildingWarehouse } from '@tabler/icons-react';
+import { IconArrowRight, IconShoppingBag, } from '@tabler/icons-react';
 import StoreLinkButton from '@/app/components/ui/store.link.button';
 import PageContent from '@/app/components/ui/page.content';
 import { StoreTabs } from '@/app/components/ui/store.tabs';
@@ -108,6 +108,7 @@ type StorefrontHomeProps = {
   storeImages?: any[];
   shouldShowEmptyLaunchState?: boolean;
   sectionLinks?: any[];
+  productsCount?: number;
 };
 
 const StorefrontHome = (props: StorefrontHomeProps) => {
@@ -138,7 +139,10 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
     storeImages = [],
     shouldShowEmptyLaunchState = false,
     sectionLinks = [],
+    productsCount,
   } = props;
+
+  const totalProducts = productsCount ?? publishedProducts.length;
 
   // Available products first; sold-out stay visible but sink down
   const featuredProducts = [...(publishedProducts as Product[])]
@@ -207,7 +211,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                         border: `1px solid ${markketColors.sections.shop.main}2A`,
                       }}
                     >
-                      {publishedProducts.length} product{publishedProducts.length === 1 ? '' : 's'} available
+                      {totalProducts} product{totalProducts === 1 ? '' : 's'} available
                     </Badge>
                   </Group>
                 )}
@@ -278,7 +282,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                     }}
                   >
                     <Overlay
-                      gradient={heroImage ? markketColors.gradients.overlay : 'linear-gradient(140deg, rgba(228,0,124,0.16), rgba(15,23,42,0.08))'}
+                      gradient={heroImage ? markketColors.gradients.overlay : 'linear-gradient(140deg, rgba(37, 71, 208,0.16), rgba(15,23,42,0.08))'}
                       opacity={heroImage ? 0.42 : 1}
                       zIndex={1}
                     />
@@ -346,7 +350,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                   ))}
                 </SimpleGrid>
                 <Group justify="center">
-                  <StoreLinkButton
+                  {/* <StoreLinkButton
                     href={`/${slug}/bodega`}
                     variant="subtle"
                     radius="xl"
@@ -355,7 +359,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                     style={{ color: markketColors.neutral.darkGray }}
                   >
                     Bodega view — scan all sizes &amp; stock
-                  </StoreLinkButton>
+                  </StoreLinkButton> */}
                 </Group>
               </Stack>
             )}

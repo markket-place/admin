@@ -107,7 +107,7 @@ export default function PageContent({ params, }: PageContentProps) {
           href={node.url}
           target={node.url?.startsWith('http') ? '_blank' : '_self'}
           rel="noopener noreferrer"
-          className="text-markket-blue hover:text-markket-pink transition-colors"
+          className="text-markket-blue hover:text-markket-cobaltDark transition-colors"
         >
           {getLinkLabel(node)}
         </a>

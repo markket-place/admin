@@ -82,7 +82,7 @@ export function SubscribeForm({ store }: SubscribeFormProps) {
               style={{ flex: 1, minWidth: 240 }}
             {...form.getInputProps('email')}
           />
-            <Button type="submit" radius="xl" size="md" variant="gradient" gradient={{ from: '#E4007C', to: '#E91E63', deg: 135 }}>
+            <Button type="submit" radius="xl" size="md" variant="gradient" gradient={{ from: '#2547D0', to: '#33373E', deg: 135 }}>
               Subscribe
             </Button>
           </Group>
@@ -119,7 +119,7 @@ export function SubscribeForm({ store }: SubscribeFormProps) {
           <Button
             radius="xl"
             variant="gradient"
-            gradient={{ from: '#E4007C', to: '#E91E63', deg: 135 }}
+            gradient={{ from: '#2547D0', to: '#33373E', deg: 135 }}
             onClick={() => setIsSuccess(false)}
           >
             Continue

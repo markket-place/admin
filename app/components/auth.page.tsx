@@ -37,7 +37,7 @@ export default function AuthPage() {
   return (
     <Stack gap="md" w="100%" maw={420}>
       <Stack gap={8} ta="left">
-        <IconGhost2 size={48} style={{ color: '#E4007C' }} />
+        <IconGhost2 size={48} style={{ color: '#2547D0' }} />
         <Text size="sm" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.1em' }}>
           401 – Unauthorized
         </Text>
@@ -98,7 +98,7 @@ export default function AuthPage() {
               fullWidth
               leftSection={<IconWand size={18} />}
               onClick={() => router.push('/auth/magic')}
-              style={{ background: '#E4007C' }}
+              style={{ background: '#2547D0' }}
             >
               Send Magic Link
             </Button>

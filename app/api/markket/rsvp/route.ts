@@ -93,16 +93,16 @@ async function sendConfirmationEmail({
 
   const html = `
     <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 24px;">
-      <h2 style="color: #E4007C; margin-bottom: 8px;">You're in! 🎉</h2>
+      <h2 style="color: #2547D0; margin-bottom: 8px;">You're in! 🎉</h2>
       <p style="color: #424242; font-size: 16px; line-height: 1.6;">
         Hi ${toName}, your RSVP for <strong>${eventName}</strong>${storeName ? ` by <strong>${storeName}</strong>` : ''} has been confirmed.
       </p>
       ${scheduleLine ? `<p style="color: #424242; font-size: 14px; margin-top: 8px;">${scheduleLine}</p>` : ''}
       <div style="margin: 24px 0; display: flex; gap: 12px; flex-wrap: wrap;">
-        <a href="${eventLink}" style="background: #E4007C; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block; margin-right: 12px;">
+        <a href="${eventLink}" style="background: #2547D0; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block; margin-right: 12px;">
           View Event Details
         </a>
-        <a href="${rsvpLink}" style="background: #fff; color: #E4007C; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block; border: 2px solid #E4007C;">
+        <a href="${rsvpLink}" style="background: #fff; color: #2547D0; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block; border: 2px solid #2547D0;">
           View RSVP details
         </a>
       </div>

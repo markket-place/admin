@@ -43,18 +43,24 @@
 - [ ] storefront: new design in page display /store/about/page
 - [ ] storefront: new design in article display /store/blog/article
 
-- [ ] storefront: hotfix: better xp when clearing a cart
-- [ ] storefront: hotfix: better xp when canceling in stripe
+### 0.13.0
 
-### 0.12.0
-
-- [ ] markket: new default color palete
 - [ ] markket: search all the markket page (article, product, event, page, store)
 - [ ] storefront: new articles and pages design
 - [ ] storefront: not found page custom to store <notfound store>
 - [ ] storefront: use endpoint send inbox to store
 - [ ] tienda: use endpoint, send inbox to buyer
 - [ ] tienda: use endpoint, add shipping info(updates)
+- [ ] storefront: hotfix: better xp when clearing a cart
+- [ ] storefront: hotfix: better xp when canceling in stripe
+- [ ] storefront: display /products using categories
+- [ ] storefront: display /products/c/:category page
+- [ ] storefront: display /products/c/:category/:product_slug page
+
+### 0.12.0
+
+- [x] markket: new default color palete (graphite / off-white / cobalt / baby blue)
+
 
 ### 0.11.0
 

@@ -26,7 +26,7 @@ export const TagColors = [
 export const TagColorCodes = [
   "#FF9500", // Tangerine
   "#0051BA", // Royal Blue
-  "#E4007C", // Magenta
+  "#2547D0", // Magenta
   "#FF6347", // Sunset Orange
   "#FFBF00", // Amber
   "#87CEEB", // Sky Blue

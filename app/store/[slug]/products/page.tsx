@@ -106,7 +106,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
       {products.length > 0 && (
         <Group justify="flex-end" mb="sm">
-          <Button
+          {/* <Button
             component="a"
             href={`/${slug}/bodega`}
             variant="subtle"
@@ -116,7 +116,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
             style={{ color: markketColors.neutral.darkGray }}
           >
             Bodega view — scan all sizes &amp; stock
-          </Button>
+          </Button> */}
         </Group>
       )}
 

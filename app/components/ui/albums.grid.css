@@ -5,7 +5,7 @@
 .album-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
-  border-color: rgba(228, 0, 124, 0.3);
+  border-color: rgba(37, 71, 208, 0.3);
 }
 .album-card-img-wrap {
   position: relative;
@@ -22,14 +22,14 @@
   transition: color 0.2s ease;
 }
 .album-card:hover .album-card-title {
-  color: #e4007c;
+  color: #2547D0;
 }
 
 .album-card-badge {
   transition: all 0.2s ease;
 }
 .album-card:hover .album-card-badge {
-  background: rgba(228, 0, 124, 0.15) !important;
+  background: rgba(37, 71, 208, 0.15) !important;
 }
 
 .album-card-desc {
