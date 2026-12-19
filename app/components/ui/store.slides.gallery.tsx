@@ -109,7 +109,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
               backgroundPosition: 'center',
               touchAction: 'pan-y',
               pointerEvents: 'auto',
-              backgroundColor: 'rgba(0,188,212,0.08)',
+              backgroundColor: 'rgba(94, 151, 196,0.08)',
             }}
             onTouchStart={e => {
               onTouchStart(e);
@@ -185,7 +185,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
                 p={2}
                 style={{
                   borderColor: isActive ? markketColors.sections.about.main : markketColors.neutral.gray,
-                  boxShadow: isActive ? '0 0 0 2px rgba(0,188,212,0.16)' : 'none',
+                  boxShadow: isActive ? '0 0 0 2px rgba(94, 151, 196,0.16)' : 'none',
                   transition: 'border-color 140ms ease, box-shadow 140ms ease',
                 }}
               >
@@ -316,7 +316,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
                       p={2}
                       style={{
                         borderColor: isActive ? markketColors.sections.about.main : 'rgba(255,255,255,0.24)',
-                        boxShadow: isActive ? '0 0 0 2px rgba(0,188,212,0.2)' : 'none',
+                        boxShadow: isActive ? '0 0 0 2px rgba(94, 151, 196,0.2)' : 'none',
                         background: 'rgba(255,255,255,0.04)',
                       }}
                     >

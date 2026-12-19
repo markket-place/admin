@@ -81,7 +81,7 @@ const DEFAULT_TEXT_LAYER: TextLayerState = {
   yPercent: 88,
 };
 
-const TEXT_COLOR_PRESETS = ['#ffffff', '#111827', '#e4007c', '#00bcd4', '#4caf50', '#f59e0b'];
+const TEXT_COLOR_PRESETS = ['#ffffff', '#111827', '#2547D0', '#5E97C4', '#3E9B63', '#f59e0b'];
 
 const TEXT_FONT_PRESETS = [
   { label: 'Display', family: '"Space Grotesk", "Manrope", ui-sans-serif, system-ui, sans-serif' },
@@ -90,15 +90,15 @@ const TEXT_FONT_PRESETS = [
   { label: 'Mono', family: '"Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace' },
 ];
 
-const BACKGROUND_COLOR_PRESETS = ['#ffffff', '#f5f5f5', '#111827', '#e4007c', '#00bcd4', '#4caf50', '#f59e0b', '#667eea', '#ec4899'];
+const BACKGROUND_COLOR_PRESETS = ['#ffffff', '#f5f5f5', '#111827', '#2547D0', '#5E97C4', '#3E9B63', '#f59e0b', '#667eea', '#ec4899'];
 
-const SHAPE_COLOR_PRESETS = ['#ffffff', '#111827', '#e4007c', '#00bcd4', '#4caf50', '#f59e0b', '#667eea', '#ec4899'];
+const SHAPE_COLOR_PRESETS = ['#ffffff', '#111827', '#2547D0', '#5E97C4', '#3E9B63', '#f59e0b', '#667eea', '#ec4899'];
 
 const SHAPE_STYLE_PRESETS = [
   { label: 'Soft', color: '#ffffff', opacity: 40, weight: 4 },
   { label: 'Bold', color: '#111827', opacity: 82, weight: 10 },
-  { label: 'Rosa', color: '#e4007c', opacity: 68, weight: 8 },
-  { label: 'Cyan', color: '#00bcd4', opacity: 60, weight: 7 },
+  { label: 'Rosa', color: '#2547D0', opacity: 68, weight: 8 },
+  { label: 'Cyan', color: '#5E97C4', opacity: 60, weight: 7 },
 ];
 
 function toRgba(hex: string, alpha: number) {
@@ -789,9 +789,9 @@ const ImageModal = ({
             }}
             style={{
               height: isMobile ? 250 : 520,
-              background: isDropActive ? 'rgba(228, 0, 124, 0.08)' : 'var(--mantine-color-gray-0)',
+              background: isDropActive ? 'rgba(37, 71, 208, 0.08)' : 'var(--mantine-color-gray-0)',
               borderRadius: 10,
-              border: isDropActive ? '2px dashed #e4007c' : '1px solid transparent',
+              border: isDropActive ? '2px dashed #2547D0' : '1px solid transparent',
               transition: 'background 120ms ease, border-color 120ms ease',
             }}
           >
@@ -898,7 +898,7 @@ const ImageModal = ({
                               borderRadius: 999,
                               background: color,
                               border: active ? '3px solid #111827' : '2px solid rgba(15,23,42,0.16)',
-                              boxShadow: active ? '0 0 0 2px rgba(228,0,124,0.18)' : 'none',
+                              boxShadow: active ? '0 0 0 2px rgba(37, 71, 208,0.18)' : 'none',
                               cursor: 'pointer',
                               transition: 'transform 100ms ease',
                             }}
@@ -1048,7 +1048,7 @@ const ImageModal = ({
                           borderRadius: 999,
                           background: color,
                           border: active ? '3px solid #111827' : '1px solid rgba(15,23,42,0.16)',
-                          boxShadow: active ? '0 0 0 2px rgba(228,0,124,0.18)' : 'none',
+                          boxShadow: active ? '0 0 0 2px rgba(37, 71, 208,0.18)' : 'none',
                           cursor: 'pointer',
                           transition: 'transform 100ms ease',
                         }}

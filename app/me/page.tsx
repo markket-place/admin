@@ -662,8 +662,8 @@ export default function MeHomePage() {
                         wrap="nowrap"
                         className="store-tile-cta"
                         style={{
-                          border: '1px solid rgba(0, 188, 212, 0.35)',
-                          color: '#00BCD4',
+                          border: '1px solid rgba(94, 151, 196, 0.35)',
+                          color: '#5E97C4',
                           background: '#fff',
                           borderRadius: 10,
                           padding: '6px 12px',

@@ -96,7 +96,7 @@ export default function MagicCodeHandler({ code }: Props) {
             </ThemeIcon>
           )}
           {status === 'ready' && (
-            <ThemeIcon size={64} radius="xl" variant="gradient" gradient={{ from: markketColors.sections.shop.main, to: markketColors.rosa.main, deg: 135 }}>
+            <ThemeIcon size={64} radius="xl" variant="gradient" gradient={{ from: markketColors.cobalt.main, to: markketColors.babyBlue.dark, deg: 135 }}>
               <IconMailStar size={32} />
             </ThemeIcon>
           )}

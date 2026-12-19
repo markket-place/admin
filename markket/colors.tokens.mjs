@@ -1,70 +1,92 @@
+/**
+ * Markket palette v2 — graphite, off-white, cobalt, baby blue.
+ * Serious typographic base with a single confident accent.
+ * Legacy keys (rosa/cyan/magenta) are kept as aliases so existing
+ * imports keep compiling; they now resolve into the new palette.
+ */
+
+const cobalt = {
+  light: '#E8EEFB',
+  main: '#2547D0',
+  dark: '#1B349B',
+  gradient: 'linear-gradient(135deg, #2547D0 0%, #1B349B 100%)',
+};
+
+const babyBlue = {
+  light: '#EAF4FB',
+  main: '#8FC1E8',
+  dark: '#5E97C4',
+  gradient: 'linear-gradient(135deg, #8FC1E8 0%, #5E97C4 100%)',
+};
+
+const graphite = {
+  light: '#ECEDF0',
+  main: '#33373E',
+  dark: '#1E2126',
+  gradient: 'linear-gradient(135deg, #33373E 0%, #1E2126 100%)',
+};
+
 export const markketColors = {
-  rosa: {
-    light: '#FFE5F1',
-    main: '#E4007C',
-    dark: '#B8005F',
-    gradient: 'linear-gradient(135deg, #E4007C 0%, #B8005F 100%)',
-  },
-  cyan: {
-    light: '#E0F7FA',
-    main: '#00BCD4',
-    dark: '#0097A7',
-    gradient: 'linear-gradient(135deg, #00BCD4 0%, #0097A7 100%)',
-  },
-  magenta: {
-    light: '#FCE4EC',
-    main: '#E91E63',
-    dark: '#C2185B',
-    gradient: 'linear-gradient(135deg, #E91E63 0%, #C2185B 100%)',
-  },
+  // Primary accent
+  cobalt,
+  // Secondary accent
+  babyBlue,
+  // Ink / dark surfaces
+  graphite,
+
+  // Legacy aliases — resolve into the new palette
+  rosa: cobalt,
+  cyan: babyBlue,
+  magenta: graphite,
+
   neutral: {
     white: '#FFFFFF',
-    offWhite: '#FAFAFA',
-    lightGray: '#F5F5F5',
-    gray: '#E0E0E0',
-    mediumGray: '#9E9E9E',
-    darkGray: '#616161',
-    charcoal: '#424242',
-    black: '#212121',
+    offWhite: '#FAF9F7',
+    lightGray: '#F2F1EE',
+    gray: '#E4E3DF',
+    mediumGray: '#8A8F98',
+    darkGray: '#5C616A',
+    charcoal: '#33373E',
+    black: '#1B1D21',
   },
   warm: {
-    sand: '#F5E6D3',
-    terracotta: '#E07856',
-    coral: '#FF6B6B',
+    sand: '#F1ECE3',
+    terracotta: '#C97B5A',
+    coral: '#E08A72',
   },
   status: {
-    success: '#4CAF50',
-    warning: '#FF9800',
-    error: '#F44336',
-    info: '#2196F3',
+    success: '#3E9B63',
+    warning: '#D98E2B',
+    error: '#C94F44',
+    info: '#2547D0',
   },
   gradients: {
-    hero: 'linear-gradient(135deg, #E4007C 0%, #E91E63 100%)',
-    fresh: 'linear-gradient(135deg, #00BCD4 0%, #E4007C 100%)',
-    sunset: 'linear-gradient(135deg, #E4007C 0%, #FF6B6B 100%)',
-    elegant: 'linear-gradient(135deg, #F5F5F5 0%, #FAFAFA 100%)',
-    overlay: 'linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.5) 100%)',
+    hero: 'linear-gradient(135deg, #2547D0 0%, #1B349B 100%)',
+    fresh: 'linear-gradient(135deg, #8FC1E8 0%, #2547D0 100%)',
+    sunset: 'linear-gradient(135deg, #2547D0 0%, #8FC1E8 100%)',
+    elegant: 'linear-gradient(135deg, #F2F1EE 0%, #FAF9F7 100%)',
+    overlay: 'linear-gradient(180deg, rgba(27, 29, 33, 0.2) 0%, rgba(27, 29, 33, 0.55) 100%)',
   },
   sections: {
     shop: {
-      main: '#00BCD4',
-      light: '#E0F7FA',
+      main: '#2547D0',
+      light: '#E8EEFB',
     },
     blog: {
-      main: '#E91E63',
-      light: '#FCE4EC',
+      main: '#33373E',
+      light: '#ECEDF0',
     },
     events: {
-      main: '#4CAF50',
-      light: '#E8F5E9',
+      main: '#3D74A6',
+      light: '#EAF4FB',
     },
     newsletter: {
-      main: '#E4007C',
-      light: '#FFE5F1',
+      main: '#2547D0',
+      light: '#E8EEFB',
     },
     about: {
-      main: '#00BCD4',
-      light: '#E0F7FA',
+      main: '#3D74A6',
+      light: '#EAF4FB',
     },
   },
 };
@@ -73,34 +95,50 @@ export const markketTailwindColors = {
   markket: {
     // Legacy aliases kept for existing @apply usage in app/styles/*.scss
     yellow: '#FBDA0F',
-    blue: '#0051BA',
-    pink: '#FF00FF',
-    cyanLegacy: '#00FFFF',
+    blue: '#2547D0',
+    pink: '#2547D0',
+    cyanLegacy: '#8FC1E8',
 
     // Design-system semantic tokens
-    rosa: markketColors.rosa.main,
-    rosaLight: markketColors.rosa.light,
-    cyan: markketColors.cyan.main,
-    cyanLight: markketColors.cyan.light,
-    magenta: markketColors.magenta.main,
-    magentaLight: markketColors.magenta.light,
-    sand: markketColors.warm.sand,
-    terracotta: markketColors.warm.terracotta,
-    coral: markketColors.warm.coral,
-    charcoal: markketColors.neutral.charcoal,
-    offWhite: markketColors.neutral.offWhite,
-    gray: markketColors.neutral.gray,
-    success: markketColors.status.success,
-    warning: markketColors.status.warning,
-    error: markketColors.status.error,
-    info: markketColors.status.info,
+    cobalt: cobalt.main,
+    cobaltLight: cobalt.light,
+    cobaltDark: cobalt.dark,
+    babyBlue: babyBlue.main,
+    babyBlueLight: babyBlue.light,
+    graphite: graphite.main,
+    graphiteLight: graphite.light,
+    graphiteDark: graphite.dark,
+
+    // Legacy token aliases
+    rosa: cobalt.main,
+    rosaLight: cobalt.light,
+    cyan: babyBlue.main,
+    cyanLight: babyBlue.light,
+    magenta: graphite.main,
+    magentaLight: graphite.light,
+
+    sand: '#F1ECE3',
+    terracotta: '#C97B5A',
+    coral: '#E08A72',
+    charcoal: '#33373E',
+    offWhite: '#FAF9F7',
+    gray: '#E4E3DF',
+    success: '#3E9B63',
+    warning: '#D98E2B',
+    error: '#C94F44',
+    info: '#2547D0',
   },
 };
 
 export const markketMantineColors = {
-  rosa: ['#fff0f8', '#ffe0f0', '#ffc2df', '#ff99c7', '#ff6cae', '#f94898', '#e4007c', '#b8005f', '#93004a', '#6b0035'],
-  cyan: ['#ecfdff', '#cffafe', '#a5f3fc', '#67e8f9', '#22d3ee', '#00bcd4', '#0097a7', '#0e7490', '#155e75', '#164e63'],
-  magenta: ['#fff1f7', '#ffe4ef', '#fecde0', '#fda4c8', '#fb74ab', '#f04c89', '#e91e63', '#c2185b', '#9f174d', '#831843'],
-  sand: ['#fffaf5', '#fdf2e7', '#f5e6d3', '#ecd6ba', '#e2c39d', '#d6ae81', '#c99763', '#b37f4b', '#8d643c', '#6f4f31'],
-  charcoal: ['#f6f6f6', '#e7e7e7', '#d1d1d1', '#b0b0b0', '#888888', '#616161', '#424242', '#333333', '#242424', '#171717'],
+  cobalt: ['#eef2fd', '#dde5fa', '#b9c9f2', '#93abe9', '#7391e2', '#5f80dd', '#2547d0', '#1b349b', '#162b80', '#102165'],
+  babyBlue: ['#f0f7fc', '#e2eff8', '#c4ddef', '#a3c9e6', '#8fc1e8', '#5e97c4', '#3d74a6', '#33628e', '#2a5177', '#214060'],
+  graphite: ['#f4f5f6', '#e8e9eb', '#cfd1d5', '#b3b6bc', '#9ba0a7', '#8c9199', '#33373e', '#2a2d33', '#1e2126', '#14161a'],
+
+  // Legacy aliases — same tuples, old names keep working
+  rosa: ['#eef2fd', '#dde5fa', '#b9c9f2', '#93abe9', '#7391e2', '#5f80dd', '#2547d0', '#1b349b', '#162b80', '#102165'],
+  cyan: ['#f0f7fc', '#e2eff8', '#c4ddef', '#a3c9e6', '#8fc1e8', '#5e97c4', '#3d74a6', '#33628e', '#2a5177', '#214060'],
+  magenta: ['#f4f5f6', '#e8e9eb', '#cfd1d5', '#b3b6bc', '#9ba0a7', '#8c9199', '#33373e', '#2a2d33', '#1e2126', '#14161a'],
+  sand: ['#fbf8f3', '#f6f1e8', '#f1ece3', '#e5dccc', '#d8cab2', '#cbb897', '#bfa87f', '#a68f66', '#8a7551', '#6e5c3d'],
+  charcoal: ['#f4f5f6', '#e8e9eb', '#cfd1d5', '#b3b6bc', '#9ba0a7', '#8c9199', '#33373e', '#2a2d33', '#1e2126', '#14161a'],
 };

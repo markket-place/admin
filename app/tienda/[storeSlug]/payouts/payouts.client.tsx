@@ -82,7 +82,7 @@ export default function PayoutsClient({ storeSlug }: PayoutsClientProps) {
           <Group justify="space-between" align="center" wrap="wrap" gap="sm">
             <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
               <Group gap="xs" wrap="wrap" align="center">
-                <IconCreditCard size={18} style={{ color: '#00BCD4', flexShrink: 0 }} />
+                <IconCreditCard size={18} style={{ color: '#5E97C4', flexShrink: 0 }} />
                 <Title order={2} style={{ fontSize: 'clamp(1.3rem, 3vw, 1.6rem)' }}>
                   Payouts
                 </Title>
@@ -161,7 +161,7 @@ export default function PayoutsClient({ storeSlug }: PayoutsClientProps) {
                 size="xs"
                 component="a"
                 href="mailto:sell@markket.place"
-                style={{ color: '#E4007C', fontWeight: 600 }}
+                style={{ color: '#2547D0', fontWeight: 600 }}
               >
                 sell@markket.place
               </Text>

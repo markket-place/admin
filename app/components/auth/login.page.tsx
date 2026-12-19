@@ -256,7 +256,7 @@ export default function LoginPage() {
                 leftSection={<IconSparkles size={18} />}
                 disabled={loading}
                 style={{
-                  background: `linear-gradient(135deg, ${markketColors.rosa.main} 0%, ${markketColors.sections.shop.main} 100%)`,
+                  background: `linear-gradient(135deg, ${markketColors.cobalt.main} 0%, ${markketColors.babyBlue.dark} 100%)`,
                 }}
               >
                 Sign in

@@ -35,9 +35,9 @@ type LinkProfile = {
 };
 
 function detectLinkProfile(url: string): LinkProfile {
-  if (!url) return { Icon: IconWorld, color: '#00BCD4' };
+  if (!url) return { Icon: IconWorld, color: '#5E97C4' };
   const lower = url.toLowerCase();
-  if (lower.includes('instagram.com')) return { Icon: IconBrandInstagram, color: '#E4007C' };
+  if (lower.includes('instagram.com')) return { Icon: IconBrandInstagram, color: '#2547D0' };
   if (lower.includes('twitter.com') || lower.includes('x.com')) return { Icon: IconBrandX, color: '#424242' };
   if (lower.includes('youtube.com') || lower.includes('youtu.be')) return { Icon: IconBrandYoutube, color: '#F44336' };
   if (lower.includes('facebook.com') || lower.includes('fb.com')) return { Icon: IconBrandFacebook, color: '#1877F2' };
@@ -55,7 +55,7 @@ function detectLinkProfile(url: string): LinkProfile {
   if (lower.includes('onlyfans.com')) return { Icon: IconCrown, color: '#00AEEF' };
   if (lower.includes('linktr.ee') || lower.includes('linktree.com')) return { Icon: IconLink, color: '#1DE9B6' };
   if (lower.includes('substack.com')) return { Icon: IconNews, color: '#FF6719' };
-  return { Icon: IconWorld, color: '#00BCD4' };
+  return { Icon: IconWorld, color: '#5E97C4' };
 }
 
 function resolveStoreHref(url: string, basePath = ''): string {

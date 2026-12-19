@@ -75,7 +75,7 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
               height: 'clamp(220px, 30vw, 420px)',
               background: coverUrl
                 ? `url(${coverUrl}) center/cover no-repeat`
-                : `linear-gradient(135deg, ${markketColors.sections.shop.main} 0%, ${markketColors.rosa.main} 100%)`,
+                : `linear-gradient(135deg, ${markketColors.cobalt.main} 0%, ${markketColors.babyBlue.dark} 100%)`,
             }}
           >
             <Box
@@ -187,7 +187,7 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
               style={{
                 height: '100%',
                 width: `${progress}%`,
-                background: `linear-gradient(90deg, ${markketColors.sections.shop.main} 0%, ${markketColors.rosa.main} 100%)`,
+                background: `linear-gradient(90deg, ${markketColors.cobalt.main} 0%, ${markketColors.babyBlue.dark} 100%)`,
                 transition: 'width 0.25s ease',
               }}
             />
@@ -279,7 +279,7 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
                         height: rem(80),
                         background: thumbUrl
                           ? `url(${thumbUrl}) center/cover no-repeat`
-                          : `linear-gradient(135deg, ${markketColors.sections.shop.main} 0%, ${markketColors.rosa.main} 100%)`,
+                          : `linear-gradient(135deg, ${markketColors.cobalt.main} 0%, ${markketColors.babyBlue.dark} 100%)`,
                       }}
                     />
                     <Box p="xs">

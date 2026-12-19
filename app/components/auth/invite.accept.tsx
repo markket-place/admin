@@ -147,7 +147,7 @@ export default function InviteAcceptHandler({ code, inviteContext }: Props) {
               size={64}
               radius="xl"
               variant="gradient"
-              gradient={{ from: markketColors.sections.shop.main, to: markketColors.rosa.main, deg: 135 }}
+              gradient={{ from: markketColors.cobalt.main, to: markketColors.babyBlue.dark, deg: 135 }}
             >
               <IconUsers size={32} />
             </ThemeIcon>

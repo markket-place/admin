@@ -28,7 +28,7 @@ export function FeatureCard({
   icon,
   title,
   description,
-  color = markketColors.cyan.main,
+  color = markketColors.cobalt.main,
   variant = 'default',
 }: FeatureCardProps) {
   if (variant === 'minimal') {
