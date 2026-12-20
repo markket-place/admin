@@ -33,29 +33,32 @@
 - [ ] tienda: text editor review, upgrade, swap
 - [ ] tienda: image upload review, upgrade, swap
 - [ ] storefront: pagination
-
 - [ ] storefront: in /receipt, order info, display inbox messages
 - [ ] storefront: in /receipt, order info, post inbox message
 - [ ] storefront: in /receipt, order info, delete(archive) inbox message
-- [ ] storefront: don't redirect right away after checkout to cart
-- [ ] storefront: new design in articles list /store/blog
-- [ ] storefront: new design in pages list /store/about
-- [ ] storefront: new design in page display /store/about/page
-- [ ] storefront: new design in article display /store/blog/article
+- [ ] storefront: display /products using categories
+- [ ] storefront: display /products/c/:category page
+- [ ] storefront: display /products/c/:category/:product_slug page
+- [ ] tienda: new design with colors
 
 ### 0.13.0
 
 - [ ] markket: search all the markket page (article, product, event, page, store)
+- [x] hotfix: redirect url for stripe link
+- [ ] storefront: new design in articles list /store/blog
+- [ ] storefront: new design in pages list /store/about
+- [ ] storefront: new design in page display /store/about/page
+- [ ] storefront: new design in article display /store/blog/article
 - [ ] storefront: new articles and pages design
-- [ ] storefront: not found page custom to store <notfound store>
+- [ ] storefront: related articles on article display (if not yet)
+- [ ] storefront: not found page custom to store <notfound store> (layout-level store fetch fallback)
 - [ ] storefront: use endpoint send inbox to store
 - [ ] tienda: use endpoint, send inbox to buyer
 - [ ] tienda: use endpoint, add shipping info(updates)
 - [ ] storefront: hotfix: better xp when clearing a cart
 - [ ] storefront: hotfix: better xp when canceling in stripe
-- [ ] storefront: display /products using categories
-- [ ] storefront: display /products/c/:category page
-- [ ] storefront: display /products/c/:category/:product_slug page
+- [ ] tienda: ui: image modal mobile UX (came up during 0.13 review)
+- [ ] tienda: ui: rich text editor mobile UX (came up during 0.13 review)
 
 ### 0.12.0
 

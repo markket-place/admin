@@ -10,7 +10,7 @@ import { StoreVisibility } from '@/markket/store.visibility.d';
 import { markketColors } from '@/markket/colors.config';
 import { useEmbeddedMode } from '@/app/hooks/useEmbeddedMode';
 import AccountButton from '@/app/components/ui/account.button';
-import { orderStorageKey } from '@/markket/api.orders';
+import { ORDER_CART_EVENT, orderStorageKey } from '@/markket/api.orders';
 import { IconShoppingCart } from '@tabler/icons-react';
 import './store-navbar.css';
 
@@ -22,7 +22,11 @@ function CartButton({ store }: { store?: Store }) {
     const check = () => setHasCart(!!window.localStorage.getItem(orderStorageKey(store.documentId)));
     check();
     window.addEventListener('storage', check);
-    return () => window.removeEventListener('storage', check);
+    window.addEventListener(ORDER_CART_EVENT, check);
+    return () => {
+      window.removeEventListener('storage', check);
+      window.removeEventListener(ORDER_CART_EVENT, check);
+    };
   }, [store?.documentId]);
 
   if (!hasCart || !store?.slug) return null;

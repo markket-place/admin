@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ActionIcon, Alert, Badge, Box, Button, Card, Group, Loader, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
+import { useRouter } from 'next/navigation';
+import { ActionIcon, Alert, Badge, Box, Button, Card, Group, Loader, Modal, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { strapiClient } from '@/markket/api.strapi';
 import { markketplace } from '@/markket/config';
@@ -10,6 +11,7 @@ import type { Order, OrderDetail, AvailabilityIssue } from '@/markket/order';
 import type { Product, Store } from '@/markket';
 
 export default function CheckoutPage({ params }: { params: Promise<{ slug: string }> }) {
+  const router = useRouter();
   const [storeSlug, setStoreSlug] = useState('');
   const [store, setStore] = useState<Store | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -19,6 +21,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [issues, setIssues] = useState<AvailabilityIssue[]>([]);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     params.then(({ slug }) => setStoreSlug(slug));
@@ -105,6 +108,27 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
     const next = details.filter((_, i) => i !== idx);
     setDetails(next);
     pushUpdate(next);
+  }
+
+  async function handleClearCart() {
+    setConfirmClear(false);
+    if (order?.uuid) {
+      try {
+        await updateOrder(order.uuid, 0, order.currency || 'USD', order.billing_type || 'one_time', []);
+      } catch {
+        // still clear locally so the buyer is never stuck with a stale cart
+      }
+    }
+    if (store?.documentId) clearOrderUuid(store.documentId);
+    setOrder(null);
+    setDetails([]);
+    setIssues([]);
+    notifications.show({
+      title: 'Cart cleared',
+      message: 'Redirecting you to the shop.',
+      color: 'gray',
+    });
+    router.replace(`/${storeSlug}/products`);
   }
 
   // Match an issue to a cart line: productName may be "<product> <variant>" or just
@@ -251,9 +275,20 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
             </Stack>
 
             <Group justify="space-between" align="center">
-              <Button component="a" href={`/${storeSlug}/products`} variant="light" size="sm">
-                + Add more
-              </Button>
+              <Group gap="xs">
+                <Button component="a" href={`/${storeSlug}/products`} variant="light" size="sm">
+                  + Add more
+                </Button>
+                <Button
+                  variant="subtle"
+                  color="red"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => setConfirmClear(true)}
+                >
+                  Clear cart
+                </Button>
+              </Group>
               <div style={{ textAlign: 'right' }}>
                 <Text size="sm" c="dimmed">Total</Text>
                 <Text fw={800} size="xl">{order.currency} {total.toFixed(2)}</Text>
@@ -301,6 +336,22 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
           </Stack>
         </Card>
       </Stack>
+
+      <Modal
+        opened={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        title="Clear your cart?"
+        centered
+        radius="xl"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">This removes every item from your cart. You can always add them again.</Text>
+          <Group justify="flex-end">
+            <Button variant="light" onClick={() => setConfirmClear(false)}>Keep items</Button>
+            <Button color="red" onClick={handleClearCart}>Clear cart</Button>
+          </Group>
+        </Stack>
+      </Modal>
     </div>
   );
 }
