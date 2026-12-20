@@ -4,7 +4,7 @@ import { AppShell, Burger, Container, Group, Button, Text, Stack, Divider, Box, 
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
 import { useDisclosure } from '@mantine/hooks';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Store } from '@/markket/store.d';
 import { StoreVisibility } from '@/markket/store.visibility.d';
 import { markketColors } from '@/markket/colors.config';
@@ -13,6 +13,17 @@ import AccountButton from '@/app/components/ui/account.button';
 import { ORDER_CART_EVENT, orderStorageKey } from '@/markket/api.orders';
 import { IconShoppingCart } from '@tabler/icons-react';
 import './store-navbar.css';
+
+export type StoreLayoutContextValue = {
+  store?: Store;
+  visibility?: StoreVisibility | null;
+};
+
+export const StoreLayoutContext = createContext<StoreLayoutContextValue>({});
+
+export function useStoreLayout(): StoreLayoutContextValue {
+  return useContext(StoreLayoutContext);
+}
 
 function CartButton({ store }: { store?: Store }) {
   const [hasCart, setHasCart] = useState(false);
@@ -182,6 +193,7 @@ export function ClientLayout({
   ].filter(link => link.show);
 
   return (
+    <StoreLayoutContext.Provider value={{ store, visibility }}>
     <AppShell
       header={embedded ? undefined : { height: 60 }}
       navbar={{
@@ -364,5 +376,6 @@ export function ClientLayout({
         )}
       </AppShell.Main>
     </AppShell>
+    </StoreLayoutContext.Provider>
   );
 };
