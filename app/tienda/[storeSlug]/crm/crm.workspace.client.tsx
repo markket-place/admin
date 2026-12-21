@@ -29,6 +29,24 @@ const CRM_SECTIONS: CrmSection[] = [
     icon: IconMessageCircle,
     accent: '#f59e0b',
   },
+  {
+    id: 'orders',
+    label: 'Orders',
+    icon: IconShoppingBag,
+    accent: '#3E9B63',
+  },
+  {
+    id: 'customers',
+    label: 'Customers',
+    icon: IconUsers,
+    accent: '#2547D0',
+  },
+  {
+    id: 'subscribers',
+    label: 'Subscribers',
+    icon: IconMail,
+    accent: '#5E97C4',
+  },
 ];
 
 function hashToTab(hash: string): CrmTab | null {

@@ -126,9 +126,28 @@ export default function StoreEditorSkeleton({
           </Button>
         )}
         {isEditing && (
-          <Badge variant="light" color="blue">
-            Save: Cmd/Ctrl+S • Cancel: Esc
-          </Badge>
+          <>
+            <Badge variant="light" color="blue" visibleFrom="sm">
+              Editing
+            </Badge>
+            <Button
+              variant="default"
+              onClick={onCancelEditing}
+              leftSection={<IconPencilX size={16} />}
+              disabled={isSaving}
+              aria-keyshortcuts="Escape"
+            >
+              Discard
+            </Button>
+            <Button
+              onClick={onSave}
+              loading={isSaving}
+              leftSection={<IconDeviceFloppy size={16} />}
+              aria-keyshortcuts="Meta+S Control+S"
+            >
+              Save
+            </Button>
+          </>
         )}
       </Group>
 
@@ -166,7 +185,7 @@ export default function StoreEditorSkeleton({
             </CopyButton>
           </Group>
           {!isEditing && (
-            <Text size="xs" c="dimmed">Click Edit above to make changes.</Text>
+            <Text size="xs" c="dimmed">Tap Edit above to update details.</Text>
           )}
         </Stack>
       </Paper>
@@ -178,6 +197,7 @@ export default function StoreEditorSkeleton({
         role={!isEditing ? 'button' : undefined}
         tabIndex={!isEditing ? 0 : undefined}
         onDoubleClick={!isEditing ? onStartEditing : undefined}
+        onClick={!isEditing ? onStartEditing : undefined}
         onKeyDown={!isEditing ? ((event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -231,16 +251,6 @@ export default function StoreEditorSkeleton({
             </>
           )}
 
-          {isEditing && (
-            <Group justify="flex-end">
-              <Button variant="default" onClick={onCancelEditing} leftSection={<IconPencilX size={16} />}>
-                Discard
-              </Button>
-              <Button onClick={onSave} loading={isSaving} leftSection={<IconDeviceFloppy size={16} />}>
-                Save
-              </Button>
-            </Group>
-          )}
 
           {isEditing ? (
             <Stack gap="sm">
@@ -266,8 +276,9 @@ export default function StoreEditorSkeleton({
                   }
                 }}
                 style={{ cursor: 'pointer' }}
-                aria-label="Open edit mode"
-                title="Double-click to edit"
+                aria-label="Edit store description"
+                title="Tap to edit"
+                onClick={!isEditing ? onStartEditing : undefined}
               >
               <Text size="sm" fw={500} mb={6}>Description</Text>
               {draftDescription?.trim() ? (
@@ -287,6 +298,7 @@ export default function StoreEditorSkeleton({
         role={!isEditing ? 'button' : undefined}
         tabIndex={!isEditing ? 0 : undefined}
         onDoubleClick={!isEditing ? onStartEditing : undefined}
+        onClick={!isEditing ? onStartEditing : undefined}
         onKeyDown={!isEditing ? ((event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();

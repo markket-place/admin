@@ -42,6 +42,7 @@
 - [ ] storefront: display /products/c/:category page
 - [ ] storefront: display /products/c/:category/:product_slug page
 - [ ] tienda: new design with colors
+- [ ] tienda: image modal canvas UI
 
 ### 0.13.0
 
@@ -55,13 +56,13 @@
 - [x] storefront: related articles on article display
 - [x] storefront: related products in product page
 - [x] storefront: not found page custom to store <notfound store>
-- [ ] storefront: use endpoint send inbox to store
-- [ ] tienda: use endpoint, send inbox to buyer
-- [ ] tienda: use endpoint, add shipping info(updates)
+- [x] storefront: use endpoint send inbox to store
+- [x] tienda: use endpoint, send inbox to buyer
+- [x] tienda: use endpoint, add shipping info(updates)
 - [x] storefront: hotfix: better xp when clearing a cart
 - [x] storefront: hotfix: better xp when canceling in stripe
-- [ ] tienda: ui: image modal mobile UX
-- [ ] tienda: ui: rich text editor (tiptap) mobile UX
+- [x] tienda: ui: image modal mobile UX
+- [x] tienda: ui: rich text editor (tiptap) mobile UX
 
 ### 0.12.0
 

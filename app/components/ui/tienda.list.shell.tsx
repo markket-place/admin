@@ -41,8 +41,8 @@ const TONE_STYLES = {
     light: markketColors.rosa.light,
   },
   crm: {
-    main: markketColors.sections.about.main,
-    light: markketColors.sections.about.light,
+    main: markketColors.neutral.charcoal,
+    light: markketColors.neutral.lightGray,
   },
 } as const;
 
@@ -64,55 +64,47 @@ export default function TiendaListShell({
 
       <Paper
         withBorder
-        radius="lg"
-        p="sm"
+        radius="xl"
+        p={{ base: 'md', sm: 'lg' }}
         style={{
-          borderColor: `${toneStyle.main}26`,
-          background: 'linear-gradient(135deg, rgba(255,255,255,0.98) 0%, rgba(250,250,250,0.94) 100%)',
+          borderColor: markketColors.neutral.gray,
+          background: `linear-gradient(160deg, ${toneStyle.light} 0%, ${markketColors.neutral.white} 46%, ${markketColors.neutral.offWhite} 100%)`,
         }}
       >
         <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-          <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
+          <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
             <Group gap={8} wrap="wrap">
-              <Badge size="sm" variant="light" color="gray">
+              <Badge size="xs" variant="light" radius="xl" style={{ background: toneStyle.light, color: toneStyle.main }}>
                 {sectionTitle}
               </Badge>
               {!!routePath && (
-                <Text size="xs" c="dimmed" style={{ color: toneStyle.main }}>
+                <Text size="xs" c="dimmed" ff="monospace" style={{ opacity: 0.75 }}>
                   {routePath}
                 </Text>
               )}
             </Group>
-            <Title order={2} style={{ fontSize: 'clamp(1.6rem, 2.6vw, 2rem)', letterSpacing: '-0.03em' }}>{title}</Title>
-            <Text size="xs" c="dimmed" maw={760}>
+            <Title order={1} style={{ fontSize: 'clamp(1.5rem, 2.6vw, 1.95rem)', letterSpacing: '-0.03em', color: markketColors.neutral.charcoal }}>
+              {title}
+            </Title>
+            <Text size="sm" c="dimmed" maw={720} style={{ lineHeight: 1.5 }}>
               {subtitle}
             </Text>
           </Stack>
-          {!!actions && <Group>{actions}</Group>}
+          {!!actions && <Group gap="xs">{actions}</Group>}
         </Group>
       </Paper>
 
       <Paper
         withBorder
-        p="sm"
-        radius="md"
+        p={{ base: 'sm', sm: 'md' }}
+        radius="xl"
         style={{
-          borderColor: `${toneStyle.main}3a`,
-          background: `linear-gradient(140deg, ${toneStyle.light} 0%, #ffffff 42%, #ffffff 100%)`,
+          borderColor: markketColors.neutral.gray,
+          background: markketColors.neutral.white,
+          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)',
         }}
       >
         <Stack gap="sm">
-          <Text
-            fw={700}
-            size="sm"
-            tt="uppercase"
-            style={{
-              letterSpacing: '0.08em',
-              color: toneStyle.main,
-            }}
-          >
-            {sectionTitle}
-          </Text>
           {children}
         </Stack>
       </Paper>

@@ -4,6 +4,9 @@ import { use, useEffect, useRef, useState } from "react";
 import { strapiClient } from "@/markket/api.strapi";
 import { Store } from "@/markket/store";
 import SubscriptionModal from "./SubscriptionModal";
+import InboxMessageCard from "./InboxMessageCard";
+import ShipmentCard from "./ShipmentCard";
+import DownloadsCard from "./DownloadsCard";
 import { markketplace } from "@/markket/config";
 import { getOrder, getOrderUuid, clearOrderUuid } from "@/markket/api.orders";
 import type { Order } from "@/markket/order";
@@ -162,6 +165,38 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
               </Text>
             </Stack>
           </Card>
+        )}
+
+        {/* Digital downloads / links */}
+        {order && Array.isArray(order.downloads) && order.downloads.length > 0 && (
+          <DownloadsCard downloads={order.downloads} storeTitle={store?.title || store?.slug} />
+        )}
+
+        {/* Shipping / tracking */}
+        {order?.uuid && (
+          <ShipmentCard orderUuid={order.uuid} />
+        )}
+
+        {/* Message the store about this order */}
+        {order?.uuid && (
+          <InboxMessageCard
+            orderUuid={order.uuid}
+            storeTitle={store?.title || store?.slug}
+          />
+        )}
+
+        {/* Platform support */}
+        {order?.uuid && (
+          <Text size="xs" c="dimmed" ta="center">
+            Order issues or platform help? Email{" "}
+            <a
+              href={`mailto:support@markket.place?subject=${encodeURIComponent(`Order ${order.uuid}`)}&body=${encodeURIComponent(`Order ID: ${order.uuid}\nStore: ${store?.slug || slug}\n\n`)}`}
+              style={{ color: "inherit", textDecoration: "underline" }}
+            >
+              support@markket.place
+            </a>{" "}
+            with your order ID <code>{order.uuid}</code>.
+          </Text>
         )}
 
         {/* Newsletter */}

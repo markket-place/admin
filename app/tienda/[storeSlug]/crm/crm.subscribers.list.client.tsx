@@ -47,6 +47,20 @@ const SYNC_COLORS: Record<string, string> = {
   failed: 'red',
 };
 
+function errorMessage(payload: unknown, fallback: string) {
+  if (typeof payload === 'string' && payload.trim()) return payload;
+  if (payload && typeof payload === 'object') {
+    const obj = payload as { error?: unknown; message?: unknown };
+    if (typeof obj.error === 'string' && obj.error.trim()) return obj.error;
+    if (obj.error && typeof obj.error === 'object') {
+      const nested = (obj.error as { message?: unknown }).message;
+      if (typeof nested === 'string' && nested.trim()) return nested;
+    }
+    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message;
+  }
+  return fallback;
+}
+
 export default function CrmSubscribersListClient({ storeRef }: { storeRef: string }) {
   const [rows, setRows] = useState<CrmSubscriber[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +84,7 @@ export default function CrmSubscribersListClient({ storeRef }: { storeRef: strin
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         });
         const payload = (await res.json()) as SubscribersResponse;
-        if (!res.ok) throw new Error((payload as any)?.error || `Request failed (${res.status})`);
+        if (!res.ok) throw new Error(errorMessage(payload, `Request failed (${res.status})`));
         setRows(Array.isArray(payload?.data) ? payload.data : []);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not load subscribers.');
