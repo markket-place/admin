@@ -177,7 +177,8 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
     try {
       setCreating(true);
       setIssues([]);
-      const redirectUrl = new URL(`https://${storeSlug}.`, markketplace.markket_url.replace('https://', '')).toString();
+      const baseUrl = new URL(markketplace.markket_url);
+      const redirectUrl = new URL(`${baseUrl.protocol}//${storeSlug}.${baseUrl.host}`).toString();
       const url = await createOrderStripeLink(order.uuid, redirectUrl);
       window.location.href = url;
     } catch (error) {
