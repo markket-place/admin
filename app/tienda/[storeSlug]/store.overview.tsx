@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Paper, Stack, Title, Text, Group, Button, Badge, SimpleGrid, ThemeIcon, Box, Tabs, ActionIcon, Tooltip } from '@mantine/core';
-import { IconEdit, IconNews, IconFileText, IconShoppingCart, IconCalendarEvent, IconPlus, IconExternalLink, IconSparkles, IconPhoto, IconWorld, IconWorldOff, IconUsers, IconCreditCard, IconMessageCircle, IconArrowUpRight } from '@tabler/icons-react';
+import { Paper, Stack, Title, Text, Group, Button, Badge, SimpleGrid, ThemeIcon, Box, Tabs, ActionIcon, Tooltip, Menu } from '@mantine/core';
+import { IconEdit, IconNews, IconFileText, IconShoppingCart, IconCalendarEvent, IconPlus, IconExternalLink, IconSparkles, IconPhoto, IconWorld, IconWorldOff, IconUsers, IconCreditCard, IconMessageCircle, IconArrowUpRight, IconDots, IconPackage, IconPalette } from '@tabler/icons-react';
 import StripeConnectBlock from '@/app/components/dashboard/stripe.view';
 import Link from 'next/link';
 import { useAuth } from '@/app/providers/auth.provider';
@@ -18,7 +18,7 @@ import { extractRichTextImageUrl, richTextToPlainText } from '@/markket/richtext
 import { tiendaClient } from '@/markket/api.tienda';
 import { TIENDA_CONTENT_LIST_QUERY, TIENDA_OVERVIEW_PREVIEW_LIMIT } from './content.list.queries';
 import type { StoreVisibility } from '@/markket/store.visibility.d';
-import { redirect } from 'next/navigation';
+import { redirect, useRouter } from 'next/navigation';
 
 type StoreOverviewProps = {
   store: Store;
@@ -71,6 +71,7 @@ export default function StoreOverview({
   upcomingEvents,
 }: StoreOverviewProps) {
   const { confirmed, stores, fetchStores, isLoading } = useAuth();
+  const router = useRouter();
   const [currentStore, setCurrentStore] = useState(store);
   const [previewPosts, setPreviewPosts] = useState<Article[]>(latestPosts || []);
   const [previewPages, setPreviewPages] = useState<Page[]>(latestPages || []);
@@ -536,12 +537,28 @@ export default function StoreOverview({
         ]}
       />
 
-      <Paper withBorder radius="lg" p={{ base: 'sm', sm: 'md' }} className="tienda-panel">
+      <Paper
+        withBorder
+        radius="xl"
+        p={{ base: 'md', sm: 'lg' }}
+        style={{
+          borderColor: '#E4E3DF',
+          background: 'linear-gradient(160deg, #E8EEFB 0%, #ffffff 46%, #FAF9F7 100%)',
+        }}
+      >
         <Group justify="space-between" align="center" wrap="wrap" gap="sm">
           <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
-            <Group gap="xs" wrap="wrap">
-              <Title order={2}>{currentStore.title || currentStore.slug}</Title>
+            <Group gap="xs" wrap="wrap" align="center">
+              <Title order={1} style={{ fontSize: 'clamp(1.5rem, 2.6vw, 1.95rem)', letterSpacing: '-0.03em', color: '#33373E' }}>
+                {currentStore.title || currentStore.slug}
+              </Title>
+              <Badge variant="light" radius="xl" color={isPublished ? 'green' : 'gray'} size="sm">
+                {isPublished ? 'Published' : 'Draft'}
+              </Badge>
             </Group>
+            <Text size="xs" c="dimmed" ff="monospace" style={{ opacity: 0.75 }}>
+              /{currentStore.slug}
+            </Text>
             <Text size="xs" c="dimmed">Updated {formatDate(latestUpdatedAt)}</Text>
           </Stack>
         </Group>
@@ -725,20 +742,12 @@ export default function StoreOverview({
           rel="noopener noreferrer"
           leftSection={<IconExternalLink size={16} />}
           variant="light"
-          color="cyan"
+          style={{ background: '#E8EEFB', color: '#2547D0' }}
         >
-          Visit
+          Visit store
         </Button>
         {isAuthorized && (
           <>
-            <Button
-              component="a"
-              href={`/tienda/${currentStore.slug}/team`}
-              variant="light"
-              leftSection={<IconUsers size={16} />}
-            >
-              Team
-            </Button>
             <PublishConfirmModal
               opened={publishModalOpen}
               onClose={() => setPublishModalOpen(false)}
@@ -747,23 +756,42 @@ export default function StoreOverview({
               isPublishing={!isPublished}
               contentType="store"
             />
-            <Button
-              variant={isPublished ? 'default' : 'filled'}
-              color={isPublished ? 'gray' : 'green'}
-              onClick={() => setPublishModalOpen(true)}
-              loading={isSavingStatus}
-              leftSection={isPublished ? <IconWorldOff size={16} /> : <IconWorld size={16} />}
-            >
-              {isPublished ? 'Unpublish' : 'Publish'}
-            </Button>
-            <Button
-              component="a"
-              variant="light"
-              href={`/tienda/${currentStore.slug}/store`}
-              leftSection={<IconEdit size={16} />}
-            >
-              Edit
-            </Button>
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <Button variant="default" leftSection={<IconDots size={16} />}>
+                  Manage
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>Store</Menu.Label>
+                <Menu.Item leftSection={<IconEdit size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/store`)}>
+                  Edit store details
+                </Menu.Item>
+                <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/snapshot`)}>
+                  Media snapshot
+                </Menu.Item>
+                <Menu.Divider />
+                <Menu.Label>Team &amp; visibility</Menu.Label>
+                <Menu.Item leftSection={<IconUsers size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/team`)}>
+                  Team
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={isPublished ? <IconWorldOff size={15} /> : <IconWorld size={15} />}
+                  onClick={() => setPublishModalOpen(true)}
+                  disabled={isSavingStatus}
+                >
+                  {isPublished ? 'Unpublish store' : 'Publish store'}
+                </Menu.Item>
+                <Menu.Divider />
+                <Menu.Label>Commerce</Menu.Label>
+                <Menu.Item leftSection={<IconMessageCircle size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/crm`)}>
+                  Orders &amp; CRM
+                </Menu.Item>
+                <Menu.Item leftSection={<IconCreditCard size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/payouts`)}>
+                  Payouts
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </>
         )}
       </Group>

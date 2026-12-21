@@ -14,6 +14,7 @@ import {
   Loader,
   Menu,
   Paper,
+  Select,
   Stack,
   Tabs,
   Text,
@@ -239,6 +240,10 @@ export default function OrderActionDrawer({
   const [savedSinceNotify, setSavedSinceNotify] = useState(false);
   const [showShipmentForm, setShowShipmentForm] = useState(false);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [localOrderStatus, setLocalOrderStatus] = useState((orderStatus || '').toLowerCase());
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState('');
+  const [completeNotice, setCompleteNotice] = useState('');
 
   useEffect(() => {
     if (orderShipments === undefined) return;
@@ -258,7 +263,38 @@ export default function OrderActionDrawer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, orderUuid, token]);
 
-  const canMarkShipped = (orderStatus || '').toLowerCase() === 'paid';
+  useEffect(() => {
+    setLocalOrderStatus((orderStatus || '').toLowerCase());
+  }, [orderStatus]);
+
+  const canMarkShipped = localOrderStatus === 'paid';
+  const isCompleted = localOrderStatus === 'complete';
+
+  const handleMarkComplete = async () => {
+    if (!orderUuid || !token) return;
+    setCompleting(true);
+    setCompleteError('');
+    setCompleteNotice('');
+    try {
+      const res = await fetch(`/api/crm/orders/${encodeURIComponent(orderUuid)}/status`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ status: 'complete' }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(errorMessage(payload, `Request failed (${res.status})`));
+      }
+      setLocalOrderStatus('complete');
+      setCompleteNotice('Order marked as complete.');
+      setSavedSinceNotify(true);
+      onChanged?.();
+    } catch (err) {
+      setCompleteError(err instanceof Error ? err.message : 'Could not mark order as complete.');
+    } finally {
+      setCompleting(false);
+    }
+  };
 
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -425,15 +461,14 @@ export default function OrderActionDrawer({
           value={carrier}
           onChange={(e) => setCarrier(e.currentTarget.value)}
         />
-        <TextInput
+        <Select
           label="Tracking state"
           value={shipmentStatus}
-          onChange={(e) => setShipmentStatus(e.currentTarget.value)}
-          list="shipment-status-list"
+          onChange={(value) => setShipmentStatus(value || 'in_transit')}
+          data={SHIPMENT_STATUSES.map((s) => ({ value: s, label: s.replace(/_/g, ' ') }))}
+          allowDeselect={false}
+          comboboxProps={{ withinPortal: true }}
         />
-        <datalist id="shipment-status-list">
-          {SHIPMENT_STATUSES.map((s) => <option key={s} value={s} />)}
-        </datalist>
       </Group>
       <TextInput
         label="Tracking code"
@@ -712,6 +747,25 @@ export default function OrderActionDrawer({
                   </Button>
                 </Stack>
 
+                {!isCompleted && (
+                  <Box pt="md" style={{ borderTop: `1px solid ${markketColors.neutral.lightGray}` }}>
+                    <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+                      <Text size="xs" c="dimmed">Delivered or done? Close this order.</Text>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="green"
+                        loading={completing}
+                        onClick={() => void handleMarkComplete()}
+                      >
+                        Mark order complete
+                      </Button>
+                    </Group>
+                    {completeError && <Text size="xs" c="red" mt={4}>{completeError}</Text>}
+                    {completeNotice && <Text size="xs" c="teal" mt={4}>{completeNotice}</Text>}
+                  </Box>
+                )}
+
                 <Box pt="md" style={{ borderTop: `1px solid ${markketColors.neutral.lightGray}` }}>
                   <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="xs" style={{ letterSpacing: '0.08em' }}>
                     {showShipmentForm ? (editingIdx !== null ? 'Editing shipment' : 'New shipment') : 'Manage shipments'}
@@ -741,9 +795,35 @@ export default function OrderActionDrawer({
               </>
             ) : (
               <>
-                <Text size="sm" c="dimmed">
-                  Add tracking details. Marking the order as shipped also moves it to <b>shipped</b>.
-                </Text>
+                {!isCompleted && (
+                  <Alert color="blue" variant="light" title="Digital or already handled?">
+                    <Stack gap="xs">
+                      <Text size="sm">
+                        Skip shipping and mark this order as <b>complete</b>.
+                      </Text>
+                      {completeError && <Text size="xs" c="red">{completeError}</Text>}
+                      {completeNotice && <Text size="xs" c="teal">{completeNotice}</Text>}
+                      <Button
+                        size="xs"
+                        variant="filled"
+                        loading={completing}
+                        onClick={() => void handleMarkComplete()}
+                        style={{ alignSelf: 'flex-start' }}
+                      >
+                        Mark order complete
+                      </Button>
+                    </Stack>
+                  </Alert>
+                )}
+                {isCompleted ? (
+                  <Alert color="green" variant="light" title="Order complete">
+                    This order is marked as complete. You can still add shipping details below if needed.
+                  </Alert>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    Or add tracking details. Marking the order as shipped also moves it to <b>shipped</b>.
+                  </Text>
+                )}
                 <Stack gap="sm">
                   {shipmentFormFields}
                 </Stack>

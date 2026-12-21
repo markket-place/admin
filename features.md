@@ -42,6 +42,7 @@
 - [ ] storefront: display /products/c/:category page
 - [ ] storefront: display /products/c/:category/:product_slug page
 - [ ] tienda: new design with colors
+- [ ] tienda: create store form adds categories, comma, separated
 - [ ] tienda: image modal canvas UI
 
 ### 0.13.0
@@ -67,7 +68,6 @@
 ### 0.12.0
 
 - [x] markket: new default color palete (graphite / off-white / cobalt / baby blue)
-
 
 ### 0.11.0
 
