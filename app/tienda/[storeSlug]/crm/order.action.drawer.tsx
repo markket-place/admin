@@ -37,6 +37,9 @@ type OrderActionDrawerProps = {
 };
 
 const SHIPMENT_STATUSES = ['pending', 'label_created', 'in_transit', 'out_for_delivery', 'delivered', 'returned'];
+const ORDER_STATUSES = [
+  'open', 'pending', 'paid', 'complete', 'refunded', 'shipped', 'invalid', 'suspicious', 'refuted',
+];
 
 type OrderInboxMessage = {
   id?: string;
@@ -244,6 +247,8 @@ export default function OrderActionDrawer({
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState('');
   const [completeNotice, setCompleteNotice] = useState('');
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState('');
 
   useEffect(() => {
     if (orderShipments === undefined) return;
@@ -269,6 +274,35 @@ export default function OrderActionDrawer({
 
   const canMarkShipped = localOrderStatus === 'paid';
   const isCompleted = localOrderStatus === 'complete';
+
+  const handleStatusChange = async (nextStatus: string | null) => {
+    if (!nextStatus || !orderUuid || !token || nextStatus === localOrderStatus) return;
+    setUpdatingStatus(true);
+    setStatusError('');
+    setCompleteNotice('');
+    try {
+      const res = await fetch(`/api/crm/orders/${encodeURIComponent(orderUuid)}/status`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(errorMessage(payload, `Request failed (${res.status})`));
+      }
+      setLocalOrderStatus(nextStatus);
+      setCompleteNotice(`Order status set to ${nextStatus}.`);
+      setSavedSinceNotify(true);
+      onChanged?.();
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Could not update order status.');
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
 
   const handleMarkComplete = async () => {
     if (!orderUuid || !token) return;
@@ -532,6 +566,19 @@ export default function OrderActionDrawer({
       }
       radius="md"
     >
+      <Stack gap="xs" mb="md">
+        <Select
+          label="Order status"
+          value={localOrderStatus || null}
+          onChange={(value) => void handleStatusChange(value)}
+          data={ORDER_STATUSES.map((s) => ({ value: s, label: s }))}
+          disabled={updatingStatus}
+          allowDeselect={false}
+          comboboxProps={{ withinPortal: true }}
+        />
+        {statusError && <Text size="xs" c="red">{statusError}</Text>}
+      </Stack>
+
       <Tabs value={tab} onChange={setTab}>
         <Tabs.List mb="md">
           <Tabs.Tab value="message" leftSection={<IconMessage size={14} />}>Message</Tabs.Tab>

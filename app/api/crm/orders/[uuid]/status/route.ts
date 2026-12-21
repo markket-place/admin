@@ -4,7 +4,9 @@ import { readBearerToken } from '@/app/api/tienda/_helpers';
 
 export const fetchCache = 'force-no-store';
 
-const ALLOWED = new Set(['open', 'pending', 'paid', 'complete', 'shipped', 'canceled', 'cancelled', 'refunded', 'invalid']);
+const ALLOWED = new Set([
+  'open', 'pending', 'paid', 'complete', 'refunded', 'shipped', 'invalid', 'suspicious', 'refuted',
+]);
 
 function toError(message: string, status: number) {
   return NextResponse.json({ ok: false, error: message }, { status });
