@@ -82,6 +82,9 @@ const STATUS_COLORS: Record<string, string> = {
   open: 'gray',
   cancelled: 'red',
   refunded: 'gray',
+  invalid: 'red',
+  suspicious: 'orange',
+  refuted: 'red',
 };
 
 function statusColor(status: string) {

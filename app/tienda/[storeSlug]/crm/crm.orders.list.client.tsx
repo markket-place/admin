@@ -104,9 +104,15 @@ function toLocalDate(value?: string | null) {
 const STATUS_COLORS: Record<string, string> = {
   paid: 'green',
   fulfilled: 'teal',
+  shipped: 'teal',
+  complete: 'gray',
   pending: 'yellow',
+  open: 'gray',
   cancelled: 'red',
   refunded: 'gray',
+  invalid: 'red',
+  suspicious: 'orange',
+  refuted: 'red',
 };
 
 function errorMessage(payload: unknown, fallback: string) {
