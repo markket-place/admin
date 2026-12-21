@@ -47,6 +47,7 @@
 
 ### 0.13.0
 
+- [x] tienda: mark product hidden, sold_out
 - [x] markket: search all the markket page (article, product, event, page, store)
 - [x] hotfix: redirect url for stripe link
 - [x] storefront: new design in articles list /store/blog

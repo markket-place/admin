@@ -224,7 +224,7 @@ export default function CrmWorkspaceClient({
 
         <Tabs.Panel value="orders">
           <Paper withBorder radius="md" p="sm">
-            <CrmOrdersListClient storeRef={storeRef} />
+            <CrmOrdersListClient storeRef={storeRef} storeSlug={storeSlug} />
           </Paper>
         </Tabs.Panel>
 

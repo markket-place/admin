@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ActionIcon, Badge, Center, Group, Loader, Paper, ScrollArea, Skeleton, Stack, Table, Text, TextInput, Tooltip } from '@mantine/core';
-import { IconDots, IconSearch, IconShoppingBag } from '@tabler/icons-react';
+import { IconDots, IconExternalLink, IconSearch, IconShoppingBag } from '@tabler/icons-react';
 import OrderActionDrawer, { type Shipment } from './order.action.drawer';
 
 type CrmOrder = {
@@ -123,7 +123,7 @@ function errorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
-export default function CrmOrdersListClient({ storeRef }: { storeRef: string }) {
+export default function CrmOrdersListClient({ storeRef, storeSlug }: { storeRef: string; storeSlug?: string }) {
   const [rows, setRows] = useState<CrmOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -331,18 +331,35 @@ export default function CrmOrdersListClient({ storeRef }: { storeRef: string }) 
                           <Text size="xs" c="#8A8F98">{toLocalDate(order.createdAt)}</Text>
                         </Table.Td>
                         <Table.Td>
-                          <Tooltip label="Message, shipping & notify">
-                            <ActionIcon
-                              variant="subtle"
-                              color="blue"
-                              radius="xl"
-                              size="sm"
-                              onClick={() => setActiveOrder(order)}
-                              aria-label="Order actions"
-                            >
-                              <IconDots size={16} />
-                            </ActionIcon>
-                          </Tooltip>
+                          <Group gap={4} wrap="nowrap" justify="flex-end">
+                            {storeSlug && (order.uuid || order.documentId) && (
+                              <Tooltip label="Open order page">
+                                <ActionIcon
+                                  component="a"
+                                  href={`/tienda/${storeSlug}/crm/orders/${encodeURIComponent(order.uuid || order.documentId)}`}
+                                  variant="subtle"
+                                  color="blue"
+                                  radius="xl"
+                                  size="sm"
+                                  aria-label="Open order page"
+                                >
+                                  <IconExternalLink size={15} />
+                                </ActionIcon>
+                              </Tooltip>
+                            )}
+                            <Tooltip label="Message, shipping & notify">
+                              <ActionIcon
+                                variant="subtle"
+                                color="blue"
+                                radius="xl"
+                                size="sm"
+                                onClick={() => setActiveOrder(order)}
+                                aria-label="Order actions"
+                              >
+                                <IconDots size={16} />
+                              </ActionIcon>
+                            </Tooltip>
+                          </Group>
                         </Table.Td>
                       </Table.Tr>
                     );

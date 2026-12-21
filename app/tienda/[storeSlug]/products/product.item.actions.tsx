@@ -14,6 +14,9 @@ type ProductItemActionsProps = {
   editorId: string;
   isPublished?: boolean;
   publishLabel?: string;
+  isSoldOut?: boolean;
+  prices?: Array<{ id: number; price: number; currency: string; stripe_id?: string; description?: string; inventory?: number; name?: string; hidden?: boolean; ships_to?: string[] }>;
+  onPricesChangedAction?: () => void;
 };
 
 function readAuthToken() {
@@ -28,13 +31,24 @@ function readAuthToken() {
   }
 }
 
-export default function ProductItemActions({ storeSlug, itemDocumentId, editorId, isPublished = false, publishLabel = 'Publish' }: ProductItemActionsProps) {
+export default function ProductItemActions({
+  storeSlug,
+  itemDocumentId,
+  editorId,
+  isPublished = false,
+  publishLabel = 'Publish',
+  isSoldOut = false,
+  prices = [],
+  onPricesChangedAction,
+}: ProductItemActionsProps) {
   const router = useRouter();
   const store = useStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingPublish, setPendingPublish] = useState(true);
   const [loading, setLoading] = useState(false);
   const [optimisticPublished, setOptimisticPublished] = useState<boolean | null>(null);
+  const [optimisticSoldOut, setOptimisticSoldOut] = useState<boolean | null>(null);
+  const [soldOutLoading, setSoldOutLoading] = useState(false);
 
   const currentlyPublished = optimisticPublished !== null ? optimisticPublished : isPublished;
 
@@ -100,6 +114,62 @@ export default function ProductItemActions({ storeSlug, itemDocumentId, editorId
     }
   };
 
+  const currentlySoldOut = optimisticSoldOut !== null ? optimisticSoldOut : isSoldOut;
+
+  const toggleSoldOut = async () => {
+    const token = readAuthToken();
+    if (!token) {
+      notifications.show({ title: 'Session expired', message: 'Please sign in again.', color: 'red' });
+      return;
+    }
+
+    const nextSoldOut = !currentlySoldOut;
+    const storeRef = store.documentId || store.slug || storeSlug;
+    setSoldOutLoading(true);
+
+    try {
+      if (prices.length > 0) {
+        const nextPrices = prices.map((price) => ({
+          ...(price.id > 0 ? { id: price.id } : {}),
+          price: Number(price.price || 0),
+          currency: (price.currency || 'USD').toUpperCase(),
+          ...(price.stripe_id?.trim() ? { stripe_id: price.stripe_id.trim() } : {}),
+          description: price.description || '',
+          inventory: nextSoldOut ? 0 : 1,
+          name: price.name || '',
+          hidden: Boolean(price.hidden),
+          ships_to: Array.isArray(price.ships_to) ? price.ships_to : [],
+        }));
+        const response = await tiendaClient.updateContent(storeRef, 'product', itemDocumentId, { prices: nextPrices }, { token });
+        if (response?.status && response.status >= 400) {
+          throw new Error(response?.message || 'Could not update availability.');
+        }
+      } else {
+        const response = await tiendaClient.updateContent(storeRef, 'product', itemDocumentId, { is_sold_out: nextSoldOut }, { token });
+        if (response?.status && response.status >= 400) {
+          throw new Error(response?.message || 'Could not update availability.');
+        }
+      }
+
+      notifications.show({
+        title: nextSoldOut ? 'Marked sold out' : 'Back in stock',
+        message: nextSoldOut ? 'Buyers now see this product as sold out.' : 'Buyers can purchase this product again.',
+        color: nextSoldOut ? 'orange' : 'green',
+      });
+      setOptimisticSoldOut(nextSoldOut);
+      onPricesChangedAction?.();
+      router.refresh();
+    } catch (error) {
+      notifications.show({
+        title: 'Could not update',
+        message: error instanceof Error ? error.message : 'Please try again.',
+        color: 'red',
+      });
+    } finally {
+      setSoldOutLoading(false);
+    }
+  };
+
   return (
     <>
       <PublishConfirmModal
@@ -120,6 +190,15 @@ export default function ProductItemActions({ storeSlug, itemDocumentId, editorId
           Hide
         </Button>
       )}
+      <Button
+        color={currentlySoldOut ? 'green' : 'orange'}
+        variant="light"
+        size="sm"
+        loading={soldOutLoading}
+        onClick={() => void toggleSoldOut()}
+      >
+        {currentlySoldOut ? 'Back in stock' : 'Mark sold out'}
+      </Button>
       <Button component="a" href={`/tienda/${storeSlug}/products/${editorId}/edit`} variant="filled">
         Edit
       </Button>

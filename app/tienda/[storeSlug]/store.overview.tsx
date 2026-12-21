@@ -19,6 +19,8 @@ import { tiendaClient } from '@/markket/api.tienda';
 import { TIENDA_CONTENT_LIST_QUERY, TIENDA_OVERVIEW_PREVIEW_LIMIT } from './content.list.queries';
 import type { StoreVisibility } from '@/markket/store.visibility.d';
 import { redirect, useRouter } from 'next/navigation';
+import { isPublished as isContentPublished } from '@/markket/helpers.publication';
+import { notifications } from '@mantine/notifications';
 
 type StoreOverviewProps = {
   store: Store;
@@ -86,6 +88,18 @@ export default function StoreOverview({
   const [crmInboxThreads, setCrmInboxThreads] = useState<CrmInboxThreadPreview[]>([]);
   const [crmInboxLoading, setCrmInboxLoading] = useState(false);
   const [crmInboxError, setCrmInboxError] = useState<string | null>(null);
+  const [crmOrderPreview, setCrmOrderPreview] = useState<Array<{
+    uuid?: string;
+    documentId?: string;
+    status: string;
+    email?: string;
+    amount?: number;
+    currency?: string;
+    items?: string;
+    createdAt?: string;
+  }>>([]);
+  const [crmOrdersLoading, setCrmOrdersLoading] = useState(false);
+  const [crmOrdersError, setCrmOrdersError] = useState<string | null>(null);
   const debugEnabled = process.env.NODE_ENV === 'development';
   const isAuthorized = confirmed() && stores.some((s) => s.slug === store.slug);
   const isPublished = useMemo(() => isStorePublished(currentStore), [currentStore]);
@@ -148,6 +162,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: post.title || 'Article image',
       updatedAt: post.updatedAt || post.createdAt || '',
+      status: isContentPublished(post) ? 'published' as const : 'draft' as const,
     }));
 
     const fromPages = previewPages.map((page) => ({
@@ -164,6 +179,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: page.title || 'Page image',
       updatedAt: page.updatedAt || page.createdAt || '',
+      status: isContentPublished(page) ? 'published' as const : 'draft' as const,
     }));
 
     const fromProducts = previewProducts.map((product) => ({
@@ -184,6 +200,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: product.name || 'Product image',
       updatedAt: product.updatedAt || product.createdAt || '',
+      status: isContentPublished(product) ? 'published' as const : 'draft' as const,
     }));
 
     const fromEvents = previewEvents.map((event) => ({
@@ -206,6 +223,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: event.name || 'Event image',
       updatedAt: event.updatedAt || event.createdAt || '',
+      status: isContentPublished(event) ? 'published' as const : 'draft' as const,
     }));
 
     return [...fromArticles, ...fromPages, ...fromProducts, ...fromEvents]
@@ -481,7 +499,61 @@ export default function StoreOverview({
       }
     };
 
+    const loadOrdersPreview = async () => {
+      setCrmOrdersLoading(true);
+      setCrmOrdersError(null);
+      try {
+        const response = await fetch(`/api/crm/orders?storeRef=${encodeURIComponent(storeSlug || storeId)}&page=1&pageSize=25`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = typeof payload?.error === 'string'
+            ? payload.error
+            : typeof payload?.message === 'string'
+              ? payload.message
+              : `Could not load orders (${response.status})`;
+          throw new Error(message);
+        }
+        const rows = Array.isArray(payload?.data) ? payload.data : [];
+        const normalized = rows.map((row: any) => {
+          const status = String(row?.Status || row?.order_status || row?.status || 'unknown').toLowerCase();
+          const details = Array.isArray(row?.details) ? row.details : [];
+          const items = details
+            .map((d: any) => `${d?.name || 'Item'}${d?.quantity > 1 ? ` ×${d.quantity}` : ''}`)
+            .join(', ');
+          return {
+            uuid: row?.uuid,
+            documentId: row?.documentId,
+            status,
+            email: row?.Shipping_Address?.email || row?.shipping_address?.email || row?.buyer_email || row?.email,
+            amount: row?.Amount ?? row?.amount,
+            currency: row?.Currency || row?.currency || 'USD',
+            items,
+            createdAt: row?.createdAt,
+          };
+        });
+        // Only surface real orders (skip 'open' carts created whenever someone starts one)
+        const ACTIVE = new Set(['paid', 'shipped', 'complete']);
+        const priority: Record<string, number> = { paid: 0, shipped: 1, complete: 2 };
+        const active = normalized
+          .filter((row: any) => ACTIVE.has(row.status))
+          .sort((a: any, b: any) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
+        setCrmOrderPreview(active.slice(0, 5));
+      } catch (error) {
+        setCrmOrdersError(error instanceof Error ? error.message : 'Could not load orders preview.');
+      } finally {
+        setCrmOrdersLoading(false);
+      }
+    };
+
     loadInboxPreview();
+    loadOrdersPreview();
   }, [activeTab, currentStore.documentId, currentStore.slug, store.slug]);
 
   const handleTogglePublish = async () => {
@@ -524,6 +596,56 @@ export default function StoreOverview({
       setStatusNotice(error instanceof Error ? error.message : 'Unable to change publish status right now.');
     } finally {
       setIsSavingStatus(false);
+    }
+  };
+
+  const handleContentPublishToggle = async (item: { key: string; status?: string }) => {
+    const token = readAuthToken();
+    if (!token) {
+      notifications.show({ title: 'Session expired', message: 'Please sign in again.', color: 'red' });
+      return;
+    }
+
+    const [type, ...rest] = item.key.split('-');
+    const docId = rest.join('-');
+    if (!docId || !type) return;
+
+    const contentType = type === 'article' ? 'article' : type as 'page' | 'product' | 'event';
+    const published = item.status === 'published';
+    const payload = published ? { unpublishNow: true, saveAsDraft: true } : { publishNow: true };
+
+    try {
+      const response = await tiendaClient.updateContent(
+        currentStore.documentId || currentStore.slug || store.slug,
+        contentType,
+        docId,
+        payload,
+        { token },
+      );
+      if (response?.status && response.status >= 400) {
+        throw new Error(response?.message || 'Could not update publish state.');
+      }
+      const nextPublished = !published;
+      const markPublished = <T extends { publishedAt?: string | null }>(entry: T): T => ({
+        ...entry,
+        publishedAt: nextPublished ? new Date().toISOString() : null,
+      });
+      if (contentType === 'article') setPreviewPosts((prev) => prev.map((p) => (p.documentId === docId || p.slug === docId) ? markPublished(p) : p));
+      if (contentType === 'page') setPreviewPages((prev) => prev.map((p) => (p.documentId === docId || p.slug === docId) ? markPublished(p) : p));
+      if (contentType === 'product') setPreviewProducts((prev) => prev.map((p) => (p.documentId === docId || p.slug === docId) ? markPublished(p) : p));
+      if (contentType === 'event') setPreviewEvents((prev) => prev.map((e) => (e.documentId === docId || e.slug === docId) ? markPublished(e) : e));
+
+      notifications.show({
+        title: nextPublished ? 'Published' : 'Hidden',
+        message: nextPublished ? 'Now visible on your storefront.' : 'Hidden from public view.',
+        color: nextPublished ? 'green' : 'yellow',
+      });
+    } catch (error) {
+      notifications.show({
+        title: 'Could not update',
+        message: error instanceof Error ? error.message : 'Please try again.',
+        color: 'red',
+      });
     }
   };
 
@@ -837,16 +959,9 @@ export default function StoreOverview({
 
               {mergedContentItems.length > 0 ? (
                 <NavTable
-                  items={mergedContentItems.map((item) => ({
-                    key: item.key,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    href: item.href,
-                    icon: item.icon,
-                    thumbnailUrl: item.thumbnailUrl,
-                    thumbnailAlt: item.thumbnailAlt,
-                    ctaLabel: 'Manage',
-                  }))}
+                  items={mergedContentItems}
+                  onPublishToggle={handleContentPublishToggle}
+                  searchPlaceholder="Search content by title"
                   emptyText="No content yet."
                 />
               ) : (
@@ -881,10 +996,75 @@ export default function StoreOverview({
                 <Badge variant="light" color="orange" leftSection={<IconMessageCircle size={12} />}>
                   Inbox {crmInboxThreads.length}
                 </Badge>
+                <Badge variant="light" color="green" leftSection={<IconShoppingCart size={12} />}>
+                  Orders {crmOrderPreview.filter((o) => o.status === 'paid' || o.status === 'shipped').length} to action
+                </Badge>
                 <Badge variant="light" color="pink" leftSection={<IconUsers size={12} />}>
                   Subscribers
                 </Badge>
               </Group>
+
+              {/* Orders needing action */}
+              {(crmOrdersLoading || crmOrdersError || crmOrderPreview.length > 0) && (
+                <Stack gap={6}>
+                  <Group justify="space-between" align="center">
+                    <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.08em' }}>
+                      Orders
+                    </Text>
+                    <Button component={Link} href={`/tienda/${store.slug}/crm#crm-orders`} size="compact-xs" variant="subtle">
+                      Open orders
+                    </Button>
+                  </Group>
+                  {crmOrdersLoading ? (
+                    <Text size="sm" c="dimmed">Loading orders preview...</Text>
+                  ) : crmOrdersError ? (
+                    <Text size="sm" c="red">{crmOrdersError}</Text>
+                  ) : (
+                    crmOrderPreview.map((order, index) => {
+                      const status = order.status || 'unknown';
+                      const needsAction = status === 'paid' || status === 'shipped';
+                      const statusColor = status === 'paid' ? 'green' : status === 'shipped' ? 'teal' : status === 'complete' ? 'gray' : 'gray';
+                      return (
+                        <Paper
+                          key={order.uuid || order.documentId || index}
+                          withBorder
+                          radius="md"
+                          p="xs"
+                          component={Link}
+                          href={`/tienda/${store.slug}/crm/orders/${encodeURIComponent(order.uuid || order.documentId || '')}`}
+                          style={{
+                            background: needsAction ? 'rgba(232, 238, 251, 0.5)' : 'rgba(255,255,255,0.74)',
+                            textDecoration: 'none',
+                            color: 'inherit',
+                          }}
+                        >
+                          <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
+                            <div style={{ minWidth: 0 }}>
+                              <Group gap={6} wrap="wrap">
+                                <Badge size="xs" variant="light" color={statusColor}>{status}</Badge>
+                                <Text size="sm" fw={600} lineClamp={1}>{order.email || 'Customer'}</Text>
+                              </Group>
+                              {order.items && (
+                                <Text size="xs" c="dimmed" lineClamp={1} mt={2}>{order.items}</Text>
+                              )}
+                            </div>
+                            <Stack gap={0} align="flex-end" style={{ flexShrink: 0 }}>
+                              {typeof order.amount === 'number' && order.amount > 0 && (
+                                <Text size="xs" fw={700} c="#33373E">
+                                  {order.amount.toFixed(2)} {order.currency?.toUpperCase()}
+                                </Text>
+                              )}
+                              {order.createdAt && (
+                                <Text size="xs" c="dimmed">{new Date(order.createdAt).toLocaleDateString()}</Text>
+                              )}
+                            </Stack>
+                          </Group>
+                        </Paper>
+                      );
+                    })
+                  )}
+                </Stack>
+              )}
 
               {crmInboxLoading ? (
                 <Text size="sm" c="dimmed">Loading inbox preview...</Text>
