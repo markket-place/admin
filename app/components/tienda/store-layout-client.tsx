@@ -29,25 +29,23 @@ const STORE_NAV = [
   { label: 'Store', icon: IconSettings, path: '/store' },
 ];
 
-function MobileStoreSectionNav({ storeSlug, pathname }: { storeSlug: string; pathname: string }) {
+function StoreSectionNav({ storeSlug, pathname }: { storeSlug: string; pathname: string }) {
   const router = useRouter();
   return (
     <Paper
       withBorder
-      radius={0}
-      hiddenFrom="sm"
+      radius="xl"
       style={{
-        borderTop: 'none',
-        borderLeft: 'none',
-        borderRight: 'none',
         position: 'sticky',
-        top: 'var(--store-mobile-nav-top, 0px)',
+        top: 0,
         zIndex: 100,
-        background: 'var(--mantine-color-body)',
+        background: 'rgba(255,255,255,0.94)',
+        backdropFilter: 'blur(10px)',
+        borderColor: '#E4E3DF',
       }}
     >
       <ScrollArea scrollbarSize={0} offsetScrollbars={false}>
-        <Group gap={0} wrap="nowrap" py={6} px={8}>
+        <Group gap={4} wrap="nowrap" py={6} px={8}>
           {STORE_NAV.map((item) => {
             const href = `/tienda/${storeSlug}${item.path}`;
             const isActive = item.path === ''
@@ -58,22 +56,24 @@ function MobileStoreSectionNav({ storeSlug, pathname }: { storeSlug: string; pat
               <UnstyledButton
                 key={item.path}
                 onClick={() => router.push(href)}
+                aria-current={isActive ? 'page' : undefined}
                 style={{
                   display: 'flex',
-                  flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 2,
-                  padding: '6px 10px',
-                  borderRadius: 8,
-                  minWidth: 56,
-                  background: isActive ? 'var(--mantine-color-blue-0)' : 'transparent',
-                  color: isActive ? 'var(--mantine-color-blue-7)' : 'var(--mantine-color-dimmed)',
-                  fontWeight: isActive ? 700 : 400,
+                  gap: 6,
+                  padding: '7px 12px',
+                  borderRadius: 999,
+                  minHeight: 34,
+                  background: isActive ? '#E8EEFB' : 'transparent',
+                  color: isActive ? '#2547D0' : '#5C616A',
+                  fontWeight: isActive ? 700 : 600,
+                  fontSize: 13,
                   flexShrink: 0,
+                  transition: 'background 120ms ease, color 120ms ease',
                 }}
               >
-                <Icon size={18} />
-                <Text size="10px" fw={isActive ? 700 : 400} style={{ whiteSpace: 'nowrap' }}>{item.label}</Text>
+                <Icon size={16} />
+                <Text size="xs" fw="inherit" style={{ whiteSpace: 'nowrap' }}>{item.label}</Text>
               </UnstyledButton>
             );
           })}
@@ -198,7 +198,7 @@ export default function StoreLayoutClient({ children, store }: StoreLayoutClient
   return (
     <>
       <CompactBreadcrumbs storeSlug={store.slug} />
-      <MobileStoreSectionNav storeSlug={store.slug} pathname={pathname || ''} />
+      <StoreSectionNav storeSlug={store.slug} pathname={pathname || ''} />
       <Container size="lg" py="xl" className="tech-vhs-surface">
         <Stack gap="md">
           {children}

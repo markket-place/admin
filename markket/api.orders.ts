@@ -16,6 +16,13 @@ function apiUrl(path: string): string {
   return `${markketplace.api}${path}`;
 }
 
+export const ORDER_CART_EVENT = 'markket:cart-updated';
+
+function emitCartUpdate(storeDocumentId: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(ORDER_CART_EVENT, { detail: { storeDocumentId } }));
+}
+
 export function orderStorageKey(storeDocumentId: string): string {
   return `markket:store:${storeDocumentId}:cart`;
 }
@@ -36,6 +43,7 @@ export function setOrderUuid(storeDocumentId: string, uuid: string): void {
   } catch {
     // ignore storage errors
   }
+  emitCartUpdate(storeDocumentId);
 }
 
 export function clearOrderUuid(storeDocumentId: string): void {
@@ -45,6 +53,7 @@ export function clearOrderUuid(storeDocumentId: string): void {
   } catch {
     // ignore storage errors
   }
+  emitCartUpdate(storeDocumentId);
 }
 
 /** POST /api/orders — creates an empty order, returns the uuid */

@@ -19,7 +19,7 @@ import {
   ScrollArea,
   ActionIcon,
 } from '@mantine/core';
-import { IconLink, IconUpload, IconPhotoPlus, IconSparkles, IconTypography, IconShape, IconAdjustments, IconTrash } from '@tabler/icons-react';
+import { IconLink, IconUpload, IconPhotoPlus, IconSparkles, IconTypography, IconShape, IconAdjustments, IconTrash, IconX } from '@tabler/icons-react';
 import { useMediaQuery } from '@mantine/hooks';
 import { markketplace } from '@/markket/config';
 import { readTiendaAuthToken } from '@/markket/helpers.tienda';
@@ -515,6 +515,40 @@ const ImageModal = ({
     }
   };
 
+  const handleClipboardPaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (applying || fileLoading || urlLoading || libraryLoading) return;
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+
+    const files: File[] = [];
+    if (clipboard.files?.length) {
+      for (const file of Array.from(clipboard.files)) {
+        if (file.type.startsWith('image/')) files.push(file);
+      }
+    }
+    if (files.length === 0 && clipboard.items) {
+      for (const item of Array.from(clipboard.items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) files.push(file);
+        }
+      }
+    }
+
+    if (files[0]) {
+      event.preventDefault();
+      void loadImageFromFile(files[0]);
+      return;
+    }
+
+    const text = clipboard.getData('text/plain')?.trim() || '';
+    if (/^https?:\/\/[^\s]+$/i.test(text)) {
+      event.preventDefault();
+      setSearchQuery(text);
+      void loadFromUrl(text);
+    }
+  };
+
   const renderToCanvas = () => {
     if (!canvasRef.current) return;
 
@@ -763,7 +797,7 @@ const ImageModal = ({
         },
       }}
     >
-      <Stack gap="xs" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <Stack gap="xs" onPaste={handleClipboardPaste} style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <Paper withBorder p="xs" radius="md" style={{ flex: 1, minHeight: 0 }}>
           <Center
             onDragOver={(event) => {
@@ -788,7 +822,7 @@ const ImageModal = ({
               void loadImageFromFile(droppedFile);
             }}
             style={{
-              height: isMobile ? 250 : 520,
+              height: isMobile ? 210 : 520,
               background: isDropActive ? 'rgba(37, 71, 208, 0.08)' : 'var(--mantine-color-gray-0)',
               borderRadius: 10,
               border: isDropActive ? '2px dashed #2547D0' : '1px solid transparent',
@@ -841,7 +875,7 @@ const ImageModal = ({
           size="sm"
         />
 
-        <Paper withBorder p="sm" radius="md" style={{ maxHeight: isMobile ? 235 : 320, overflowY: 'auto', flex: 1 }}>
+        <Paper withBorder p="sm" radius="md" style={{ maxHeight: isMobile ? 300 : 320, overflowY: 'auto', flex: 1, WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
           {tab === 'text' && (
             <Stack gap="md">
               <Stack gap="sm">
@@ -1093,24 +1127,47 @@ const ImageModal = ({
               <Stack gap="xs">
                 <Stack gap="xs">
                   <TextInput
-                    placeholder="Search or paste URL…"
+                    placeholder="Search or paste an image URL…"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.currentTarget.value)}
                     onKeyDown={handleSearchKeyDown}
                     leftSection={/^https?:\/\//i.test(searchQuery.trim()) ? <IconLink size={14} /> : <IconSparkles size={14} />}
+                    rightSection={searchQuery ? (
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="sm"
+                        aria-label="Clear"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setUrlError(null);
+                        }}
+                      >
+                        <IconX size={14} />
+                      </ActionIcon>
+                    ) : null}
                     error={urlError}
                     size="sm"
+                    inputMode={/^https?:\/\//i.test(searchQuery.trim()) ? 'url' : 'search'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
                   />
                   <Button
                     size="sm"
                     variant="filled"
-                    color="pink"
+                    color={/^https?:\/\//i.test(searchQuery.trim()) ? 'cyan' : 'pink'}
                     onClick={() => void handleSearchOrUrl()}
                     loading={libraryLoading || urlLoading}
+                    leftSection={/^https?:\/\//i.test(searchQuery.trim()) ? <IconLink size={15} /> : <IconSparkles size={15} />}
                     fullWidth={isMobile}
                   >
-                    Search
+                    {/^https?:\/\//i.test(searchQuery.trim())
+                      ? 'Load image from URL'
+                      : searchQuery.trim() ? 'Search images' : 'Browse images'}
                   </Button>
+                  <Text size="xs" c="dimmed">
+                    Paste an image, a URL, or search Unsplash, Pexels &amp; your library.
+                  </Text>
                 </Stack>
                 <Button
                   size="sm"

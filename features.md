@@ -25,6 +25,8 @@
 
 ## 2026
 
+- [ ] storefront: color schemes that can toggle store
+- [ ] tienda: color scheme toggle
 - [ ] tienda: ui: product, article, page category
 - [ ] tienda: edit rich text bugs
 - [ ] tienda: ui: read from stripe api
@@ -33,34 +35,40 @@
 - [ ] tienda: text editor review, upgrade, swap
 - [ ] tienda: image upload review, upgrade, swap
 - [ ] storefront: pagination
-
 - [ ] storefront: in /receipt, order info, display inbox messages
 - [ ] storefront: in /receipt, order info, post inbox message
 - [ ] storefront: in /receipt, order info, delete(archive) inbox message
-- [ ] storefront: don't redirect right away after checkout to cart
-- [ ] storefront: new design in articles list /store/blog
-- [ ] storefront: new design in pages list /store/about
-- [ ] storefront: new design in page display /store/about/page
-- [ ] storefront: new design in article display /store/blog/article
-
-### 0.13.0
-
-- [ ] markket: search all the markket page (article, product, event, page, store)
-- [ ] storefront: new articles and pages design
-- [ ] storefront: not found page custom to store <notfound store>
-- [ ] storefront: use endpoint send inbox to store
-- [ ] tienda: use endpoint, send inbox to buyer
-- [ ] tienda: use endpoint, add shipping info(updates)
-- [ ] storefront: hotfix: better xp when clearing a cart
-- [ ] storefront: hotfix: better xp when canceling in stripe
 - [ ] storefront: display /products using categories
 - [ ] storefront: display /products/c/:category page
 - [ ] storefront: display /products/c/:category/:product_slug page
+- [ ] tienda: new design with colors
+- [ ] tienda: create store form adds categories, comma, separated
+- [ ] tienda: image modal canvas UI
+
+### 0.13.0
+
+- [x] tienda: mark product hidden, sold_out
+- [x] markket: search all the markket page (article, product, event, page, store)
+- [x] hotfix: redirect url for stripe link
+- [x] storefront: new design in articles list /store/blog
+- [x] storefront: new design in pages list /store/about
+- [x] storefront: new design in page display /store/about/page
+- [x] storefront: new design in article display /store/blog/article
+- [x] storefront: new articles and pages design
+- [x] storefront: related articles on article display
+- [x] storefront: related products in product page
+- [x] storefront: not found page custom to store <notfound store>
+- [x] storefront: use endpoint send inbox to store
+- [x] tienda: use endpoint, send inbox to buyer
+- [x] tienda: use endpoint, add shipping info(updates)
+- [x] storefront: hotfix: better xp when clearing a cart
+- [x] storefront: hotfix: better xp when canceling in stripe
+- [x] tienda: ui: image modal mobile UX
+- [x] tienda: ui: rich text editor (tiptap) mobile UX
 
 ### 0.12.0
 
 - [x] markket: new default color palete (graphite / off-white / cobalt / baby blue)
-
 
 ### 0.11.0
 

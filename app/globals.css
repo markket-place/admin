@@ -766,14 +766,14 @@ textarea:disabled {
   bottom: 12px;
   width: 4px;
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(0, 152, 220, 0.04) 0%, rgba(0, 152, 220, 0.26) 50%, rgba(0, 152, 220, 0.08) 100%);
+  background: linear-gradient(180deg, rgba(37, 71, 208, 0.04) 0%, rgba(37, 71, 208, 0.26) 50%, rgba(37, 71, 208, 0.08) 100%);
   pointer-events: none;
   opacity: 0.75;
 }
 .me-card:hover {
   transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-    border-color: rgba(0, 152, 220, 0.18);
+    border-color: rgba(37, 71, 208, 0.18);
 }
 
 .me-store-card {
@@ -841,13 +841,13 @@ textarea:disabled {
 }
 
 .tienda-overview-tabs .mantine-Tabs-tab[data-accent='yellow'][data-active] {
-  border-top-color: var(--mantine-color-yellow-5);
-  color: var(--mantine-color-yellow-9);
+  border-top-color: var(--mantine-color-cobalt-6);
+  color: var(--mantine-color-cobalt-8);
 }
 
 .tienda-overview-tabs .mantine-Tabs-tab[data-accent='orange'][data-active] {
-  border-top-color: var(--mantine-color-orange-5);
-  color: var(--mantine-color-orange-9);
+  border-top-color: var(--mantine-color-cobalt-5);
+  color: var(--mantine-color-cobalt-8);
 }
 
 .tienda-overview-tabs .mantine-Tabs-tab[data-accent='gray'][data-active] {

@@ -27,6 +27,22 @@ export type Order = {
   order_status?: 'open' | 'pending' | 'paid' | 'complete' | 'refunded' | 'shipped' | 'invalid' | 'suspicious' | 'refuted' | string;
   payment_attempts?: PaymentAttempt[];
   details?: OrderDetail[];
+  downloads?: OrderDownload[];
+};
+
+export type OrderDownload = {
+  id?: string | number;
+  documentId?: string;
+  name?: string;
+  label?: string;
+  title?: string;
+  url?: string;
+  link?: string;
+  href?: string;
+  file?: { url?: string; name?: string; mime?: string; alternativeText?: string | null };
+  media?: { url?: string; name?: string; mime?: string; alternativeText?: string | null };
+  mime?: string;
+  type?: string;
 };
 
 export type PaymentAttempt = {

@@ -139,6 +139,8 @@ export default function TiendaProductItemPageClient({ storeSlug, itemId }: Tiend
             editorId={editorId}
             isPublished={isPublished(product)}
             publishLabel={getPublishLabel(product)}
+            isSoldOut={Boolean(product.is_sold_out)}
+            prices={product.prices || []}
           />
         </>
       }

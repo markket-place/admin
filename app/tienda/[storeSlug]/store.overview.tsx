@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Paper, Stack, Title, Text, Group, Button, Badge, SimpleGrid, ThemeIcon, Box, Tabs, ActionIcon, Tooltip } from '@mantine/core';
-import { IconEdit, IconNews, IconFileText, IconShoppingCart, IconCalendarEvent, IconPlus, IconExternalLink, IconSparkles, IconPhoto, IconWorld, IconWorldOff, IconUsers, IconCreditCard, IconMessageCircle, IconArrowUpRight } from '@tabler/icons-react';
+import { Paper, Stack, Title, Text, Group, Button, Badge, SimpleGrid, ThemeIcon, Box, Tabs, ActionIcon, Tooltip, Menu } from '@mantine/core';
+import { IconEdit, IconNews, IconFileText, IconShoppingCart, IconCalendarEvent, IconPlus, IconExternalLink, IconSparkles, IconPhoto, IconWorld, IconWorldOff, IconUsers, IconCreditCard, IconMessageCircle, IconArrowUpRight, IconDots, IconPackage, IconPalette } from '@tabler/icons-react';
 import StripeConnectBlock from '@/app/components/dashboard/stripe.view';
 import Link from 'next/link';
 import { useAuth } from '@/app/providers/auth.provider';
@@ -18,7 +18,9 @@ import { extractRichTextImageUrl, richTextToPlainText } from '@/markket/richtext
 import { tiendaClient } from '@/markket/api.tienda';
 import { TIENDA_CONTENT_LIST_QUERY, TIENDA_OVERVIEW_PREVIEW_LIMIT } from './content.list.queries';
 import type { StoreVisibility } from '@/markket/store.visibility.d';
-import { redirect } from 'next/navigation';
+import { redirect, useRouter } from 'next/navigation';
+import { isPublished as isContentPublished } from '@/markket/helpers.publication';
+import { notifications } from '@mantine/notifications';
 
 type StoreOverviewProps = {
   store: Store;
@@ -71,6 +73,7 @@ export default function StoreOverview({
   upcomingEvents,
 }: StoreOverviewProps) {
   const { confirmed, stores, fetchStores, isLoading } = useAuth();
+  const router = useRouter();
   const [currentStore, setCurrentStore] = useState(store);
   const [previewPosts, setPreviewPosts] = useState<Article[]>(latestPosts || []);
   const [previewPages, setPreviewPages] = useState<Page[]>(latestPages || []);
@@ -85,6 +88,18 @@ export default function StoreOverview({
   const [crmInboxThreads, setCrmInboxThreads] = useState<CrmInboxThreadPreview[]>([]);
   const [crmInboxLoading, setCrmInboxLoading] = useState(false);
   const [crmInboxError, setCrmInboxError] = useState<string | null>(null);
+  const [crmOrderPreview, setCrmOrderPreview] = useState<Array<{
+    uuid?: string;
+    documentId?: string;
+    status: string;
+    email?: string;
+    amount?: number;
+    currency?: string;
+    items?: string;
+    createdAt?: string;
+  }>>([]);
+  const [crmOrdersLoading, setCrmOrdersLoading] = useState(false);
+  const [crmOrdersError, setCrmOrdersError] = useState<string | null>(null);
   const debugEnabled = process.env.NODE_ENV === 'development';
   const isAuthorized = confirmed() && stores.some((s) => s.slug === store.slug);
   const isPublished = useMemo(() => isStorePublished(currentStore), [currentStore]);
@@ -147,6 +162,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: post.title || 'Article image',
       updatedAt: post.updatedAt || post.createdAt || '',
+      status: isContentPublished(post) ? 'published' as const : 'draft' as const,
     }));
 
     const fromPages = previewPages.map((page) => ({
@@ -163,6 +179,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: page.title || 'Page image',
       updatedAt: page.updatedAt || page.createdAt || '',
+      status: isContentPublished(page) ? 'published' as const : 'draft' as const,
     }));
 
     const fromProducts = previewProducts.map((product) => ({
@@ -183,6 +200,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: product.name || 'Product image',
       updatedAt: product.updatedAt || product.createdAt || '',
+      status: isContentPublished(product) ? 'published' as const : 'draft' as const,
     }));
 
     const fromEvents = previewEvents.map((event) => ({
@@ -205,6 +223,7 @@ export default function StoreOverview({
       ),
       thumbnailAlt: event.name || 'Event image',
       updatedAt: event.updatedAt || event.createdAt || '',
+      status: isContentPublished(event) ? 'published' as const : 'draft' as const,
     }));
 
     return [...fromArticles, ...fromPages, ...fromProducts, ...fromEvents]
@@ -480,7 +499,61 @@ export default function StoreOverview({
       }
     };
 
+    const loadOrdersPreview = async () => {
+      setCrmOrdersLoading(true);
+      setCrmOrdersError(null);
+      try {
+        const response = await fetch(`/api/crm/orders?storeRef=${encodeURIComponent(storeSlug || storeId)}&page=1&pageSize=25`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = typeof payload?.error === 'string'
+            ? payload.error
+            : typeof payload?.message === 'string'
+              ? payload.message
+              : `Could not load orders (${response.status})`;
+          throw new Error(message);
+        }
+        const rows = Array.isArray(payload?.data) ? payload.data : [];
+        const normalized = rows.map((row: any) => {
+          const status = String(row?.Status || row?.order_status || row?.status || 'unknown').toLowerCase();
+          const details = Array.isArray(row?.details) ? row.details : [];
+          const items = details
+            .map((d: any) => `${d?.name || 'Item'}${d?.quantity > 1 ? ` ×${d.quantity}` : ''}`)
+            .join(', ');
+          return {
+            uuid: row?.uuid,
+            documentId: row?.documentId,
+            status,
+            email: row?.Shipping_Address?.email || row?.shipping_address?.email || row?.buyer_email || row?.email,
+            amount: row?.Amount ?? row?.amount,
+            currency: row?.Currency || row?.currency || 'USD',
+            items,
+            createdAt: row?.createdAt,
+          };
+        });
+        // Only surface real orders (skip 'open' carts created whenever someone starts one)
+        const ACTIVE = new Set(['paid', 'shipped', 'complete']);
+        const priority: Record<string, number> = { paid: 0, shipped: 1, complete: 2 };
+        const active = normalized
+          .filter((row: any) => ACTIVE.has(row.status))
+          .sort((a: any, b: any) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
+        setCrmOrderPreview(active.slice(0, 5));
+      } catch (error) {
+        setCrmOrdersError(error instanceof Error ? error.message : 'Could not load orders preview.');
+      } finally {
+        setCrmOrdersLoading(false);
+      }
+    };
+
     loadInboxPreview();
+    loadOrdersPreview();
   }, [activeTab, currentStore.documentId, currentStore.slug, store.slug]);
 
   const handleTogglePublish = async () => {
@@ -526,6 +599,56 @@ export default function StoreOverview({
     }
   };
 
+  const handleContentPublishToggle = async (item: { key: string; status?: string }) => {
+    const token = readAuthToken();
+    if (!token) {
+      notifications.show({ title: 'Session expired', message: 'Please sign in again.', color: 'red' });
+      return;
+    }
+
+    const [type, ...rest] = item.key.split('-');
+    const docId = rest.join('-');
+    if (!docId || !type) return;
+
+    const contentType = type === 'article' ? 'article' : type as 'page' | 'product' | 'event';
+    const published = item.status === 'published';
+    const payload = published ? { unpublishNow: true, saveAsDraft: true } : { publishNow: true };
+
+    try {
+      const response = await tiendaClient.updateContent(
+        currentStore.documentId || currentStore.slug || store.slug,
+        contentType,
+        docId,
+        payload,
+        { token },
+      );
+      if (response?.status && response.status >= 400) {
+        throw new Error(response?.message || 'Could not update publish state.');
+      }
+      const nextPublished = !published;
+      const markPublished = <T extends { publishedAt?: string | null }>(entry: T): T => ({
+        ...entry,
+        publishedAt: nextPublished ? new Date().toISOString() : null,
+      });
+      if (contentType === 'article') setPreviewPosts((prev) => prev.map((p) => (p.documentId === docId || p.slug === docId) ? markPublished(p) : p));
+      if (contentType === 'page') setPreviewPages((prev) => prev.map((p) => (p.documentId === docId || p.slug === docId) ? markPublished(p) : p));
+      if (contentType === 'product') setPreviewProducts((prev) => prev.map((p) => (p.documentId === docId || p.slug === docId) ? markPublished(p) : p));
+      if (contentType === 'event') setPreviewEvents((prev) => prev.map((e) => (e.documentId === docId || e.slug === docId) ? markPublished(e) : e));
+
+      notifications.show({
+        title: nextPublished ? 'Published' : 'Hidden',
+        message: nextPublished ? 'Now visible on your storefront.' : 'Hidden from public view.',
+        color: nextPublished ? 'green' : 'yellow',
+      });
+    } catch (error) {
+      notifications.show({
+        title: 'Could not update',
+        message: error instanceof Error ? error.message : 'Please try again.',
+        color: 'red',
+      });
+    }
+  };
+
   return (
     <Stack gap="sm" className="tech-vhs-surface">
       <TinyBreadcrumbs
@@ -536,12 +659,28 @@ export default function StoreOverview({
         ]}
       />
 
-      <Paper withBorder radius="lg" p={{ base: 'sm', sm: 'md' }} className="tienda-panel">
+      <Paper
+        withBorder
+        radius="xl"
+        p={{ base: 'md', sm: 'lg' }}
+        style={{
+          borderColor: '#E4E3DF',
+          background: 'linear-gradient(160deg, #E8EEFB 0%, #ffffff 46%, #FAF9F7 100%)',
+        }}
+      >
         <Group justify="space-between" align="center" wrap="wrap" gap="sm">
           <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
-            <Group gap="xs" wrap="wrap">
-              <Title order={2}>{currentStore.title || currentStore.slug}</Title>
+            <Group gap="xs" wrap="wrap" align="center">
+              <Title order={1} style={{ fontSize: 'clamp(1.5rem, 2.6vw, 1.95rem)', letterSpacing: '-0.03em', color: '#33373E' }}>
+                {currentStore.title || currentStore.slug}
+              </Title>
+              <Badge variant="light" radius="xl" color={isPublished ? 'green' : 'gray'} size="sm">
+                {isPublished ? 'Published' : 'Draft'}
+              </Badge>
             </Group>
+            <Text size="xs" c="dimmed" ff="monospace" style={{ opacity: 0.75 }}>
+              /{currentStore.slug}
+            </Text>
             <Text size="xs" c="dimmed">Updated {formatDate(latestUpdatedAt)}</Text>
           </Stack>
         </Group>
@@ -725,20 +864,12 @@ export default function StoreOverview({
           rel="noopener noreferrer"
           leftSection={<IconExternalLink size={16} />}
           variant="light"
-          color="cyan"
+          style={{ background: '#E8EEFB', color: '#2547D0' }}
         >
-          Visit
+          Visit store
         </Button>
         {isAuthorized && (
           <>
-            <Button
-              component="a"
-              href={`/tienda/${currentStore.slug}/team`}
-              variant="light"
-              leftSection={<IconUsers size={16} />}
-            >
-              Team
-            </Button>
             <PublishConfirmModal
               opened={publishModalOpen}
               onClose={() => setPublishModalOpen(false)}
@@ -747,23 +878,42 @@ export default function StoreOverview({
               isPublishing={!isPublished}
               contentType="store"
             />
-            <Button
-              variant={isPublished ? 'default' : 'filled'}
-              color={isPublished ? 'gray' : 'green'}
-              onClick={() => setPublishModalOpen(true)}
-              loading={isSavingStatus}
-              leftSection={isPublished ? <IconWorldOff size={16} /> : <IconWorld size={16} />}
-            >
-              {isPublished ? 'Unpublish' : 'Publish'}
-            </Button>
-            <Button
-              component="a"
-              variant="light"
-              href={`/tienda/${currentStore.slug}/store`}
-              leftSection={<IconEdit size={16} />}
-            >
-              Edit
-            </Button>
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <Button variant="default" leftSection={<IconDots size={16} />}>
+                  Manage
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>Store</Menu.Label>
+                <Menu.Item leftSection={<IconEdit size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/store`)}>
+                  Edit store details
+                </Menu.Item>
+                <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/snapshot`)}>
+                  Media snapshot
+                </Menu.Item>
+                <Menu.Divider />
+                <Menu.Label>Team &amp; visibility</Menu.Label>
+                <Menu.Item leftSection={<IconUsers size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/team`)}>
+                  Team
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={isPublished ? <IconWorldOff size={15} /> : <IconWorld size={15} />}
+                  onClick={() => setPublishModalOpen(true)}
+                  disabled={isSavingStatus}
+                >
+                  {isPublished ? 'Unpublish store' : 'Publish store'}
+                </Menu.Item>
+                <Menu.Divider />
+                <Menu.Label>Commerce</Menu.Label>
+                <Menu.Item leftSection={<IconMessageCircle size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/crm`)}>
+                  Orders &amp; CRM
+                </Menu.Item>
+                <Menu.Item leftSection={<IconCreditCard size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/payouts`)}>
+                  Payouts
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </>
         )}
       </Group>
@@ -809,16 +959,9 @@ export default function StoreOverview({
 
               {mergedContentItems.length > 0 ? (
                 <NavTable
-                  items={mergedContentItems.map((item) => ({
-                    key: item.key,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    href: item.href,
-                    icon: item.icon,
-                    thumbnailUrl: item.thumbnailUrl,
-                    thumbnailAlt: item.thumbnailAlt,
-                    ctaLabel: 'Manage',
-                  }))}
+                  items={mergedContentItems}
+                  onPublishToggle={handleContentPublishToggle}
+                  searchPlaceholder="Search content by title"
                   emptyText="No content yet."
                 />
               ) : (
@@ -853,10 +996,75 @@ export default function StoreOverview({
                 <Badge variant="light" color="orange" leftSection={<IconMessageCircle size={12} />}>
                   Inbox {crmInboxThreads.length}
                 </Badge>
+                <Badge variant="light" color="green" leftSection={<IconShoppingCart size={12} />}>
+                  Orders {crmOrderPreview.filter((o) => o.status === 'paid' || o.status === 'shipped').length} to action
+                </Badge>
                 <Badge variant="light" color="pink" leftSection={<IconUsers size={12} />}>
                   Subscribers
                 </Badge>
               </Group>
+
+              {/* Orders needing action */}
+              {(crmOrdersLoading || crmOrdersError || crmOrderPreview.length > 0) && (
+                <Stack gap={6}>
+                  <Group justify="space-between" align="center">
+                    <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.08em' }}>
+                      Orders
+                    </Text>
+                    <Button component={Link} href={`/tienda/${store.slug}/crm#crm-orders`} size="compact-xs" variant="subtle">
+                      Open orders
+                    </Button>
+                  </Group>
+                  {crmOrdersLoading ? (
+                    <Text size="sm" c="dimmed">Loading orders preview...</Text>
+                  ) : crmOrdersError ? (
+                    <Text size="sm" c="red">{crmOrdersError}</Text>
+                  ) : (
+                    crmOrderPreview.map((order, index) => {
+                      const status = order.status || 'unknown';
+                      const needsAction = status === 'paid' || status === 'shipped';
+                      const statusColor = status === 'paid' ? 'green' : status === 'shipped' ? 'teal' : status === 'complete' ? 'gray' : 'gray';
+                      return (
+                        <Paper
+                          key={order.uuid || order.documentId || index}
+                          withBorder
+                          radius="md"
+                          p="xs"
+                          component={Link}
+                          href={`/tienda/${store.slug}/crm/orders/${encodeURIComponent(order.uuid || order.documentId || '')}`}
+                          style={{
+                            background: needsAction ? 'rgba(232, 238, 251, 0.5)' : 'rgba(255,255,255,0.74)',
+                            textDecoration: 'none',
+                            color: 'inherit',
+                          }}
+                        >
+                          <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
+                            <div style={{ minWidth: 0 }}>
+                              <Group gap={6} wrap="wrap">
+                                <Badge size="xs" variant="light" color={statusColor}>{status}</Badge>
+                                <Text size="sm" fw={600} lineClamp={1}>{order.email || 'Customer'}</Text>
+                              </Group>
+                              {order.items && (
+                                <Text size="xs" c="dimmed" lineClamp={1} mt={2}>{order.items}</Text>
+                              )}
+                            </div>
+                            <Stack gap={0} align="flex-end" style={{ flexShrink: 0 }}>
+                              {typeof order.amount === 'number' && order.amount > 0 && (
+                                <Text size="xs" fw={700} c="#33373E">
+                                  {order.amount.toFixed(2)} {order.currency?.toUpperCase()}
+                                </Text>
+                              )}
+                              {order.createdAt && (
+                                <Text size="xs" c="dimmed">{new Date(order.createdAt).toLocaleDateString()}</Text>
+                              )}
+                            </Stack>
+                          </Group>
+                        </Paper>
+                      );
+                    })
+                  )}
+                </Stack>
+              )}
 
               {crmInboxLoading ? (
                 <Text size="sm" c="dimmed">Loading inbox preview...</Text>

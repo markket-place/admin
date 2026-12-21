@@ -443,13 +443,22 @@ export class StrapiClient {
     });
   }
 
-  async getEvents(store_slug: string = this.storeSlug, options?: { filter?: any; sort?: string; paginate?: { page: number; pageSize: number }; status?: string }) {
+  async getEvents(store_slug: string = this.storeSlug, options?: { filter?: any; sort?: string; paginate?: { page: number; pageSize: number }; status?: string; search?: string }) {
+    const trimmed = options?.search?.trim();
     const filters = {
       stores: {
         slug: {
           $eq: store_slug,
         },
       },
+      ...(trimmed
+        ? {
+            $or: [
+              { name: { $containsi: trimmed } },
+              { description: { $containsi: trimmed } },
+            ],
+          }
+        : {}),
       ...(options?.filter || {}),
     };
 
@@ -599,20 +608,26 @@ export class StrapiClient {
    * @param slug
    * @returns
    */
-  async getPages(store_slug: string = this.storeSlug, includeAuth = false) {
+  async getPages(store_slug: string = this.storeSlug, includeAuth = false, search?: string) {
+    const trimmed = search?.trim();
 
     return this.fetch<Page>({
       contentType: `pages`,
       includeAuth,
       filters: {
-        // Active: {
-        // $eq: true
-        // },
         store: {
           slug: {
             $eq: store_slug
           }
-        }
+        },
+        ...(trimmed
+          ? {
+              $or: [
+                { title: { $containsi: trimmed } },
+                { content: { $containsi: trimmed } },
+              ],
+            }
+          : {}),
       },
       populate: 'seo.socialImage'
     });
@@ -660,8 +675,9 @@ export class StrapiClient {
     });
   };
 
-  async getPosts(paginate: { page: number; pageSize: number }, options: { filter?: string, sort: string }, store_slug?: string) {
-    const { sort } = options;
+  async getPosts(paginate: { page: number; pageSize: number }, options: { filter?: string, sort: string, search?: string }, store_slug?: string) {
+    const { sort, search } = options;
+    const trimmed = search?.trim();
 
     return this.fetch({
       contentType: 'articles',
@@ -672,7 +688,16 @@ export class StrapiClient {
           slug: {
             $eq: store_slug || this.storeSlug
           },
-        }
+        },
+        ...(trimmed
+          ? {
+              $or: [
+                { title: { $containsi: trimmed } },
+                { content: { $containsi: trimmed } },
+                { seo: { metaDescription: { $containsi: trimmed } } },
+              ],
+            }
+          : {}),
       },
       paginate,
       populate: 'seo.socialImage,tags,cover,store',

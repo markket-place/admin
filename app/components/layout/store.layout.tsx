@@ -4,15 +4,27 @@ import { AppShell, Burger, Container, Group, Button, Text, Stack, Divider, Box, 
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
 import { useDisclosure } from '@mantine/hooks';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Store } from '@/markket/store.d';
 import { StoreVisibility } from '@/markket/store.visibility.d';
 import { markketColors } from '@/markket/colors.config';
 import { useEmbeddedMode } from '@/app/hooks/useEmbeddedMode';
 import AccountButton from '@/app/components/ui/account.button';
-import { orderStorageKey } from '@/markket/api.orders';
+import { ORDER_CART_EVENT, orderStorageKey } from '@/markket/api.orders';
 import { IconShoppingCart } from '@tabler/icons-react';
+import StoreSearchInput from '@/app/components/ui/store.search.input';
 import './store-navbar.css';
+
+export type StoreLayoutContextValue = {
+  store?: Store;
+  visibility?: StoreVisibility | null;
+};
+
+export const StoreLayoutContext = createContext<StoreLayoutContextValue>({});
+
+export function useStoreLayout(): StoreLayoutContextValue {
+  return useContext(StoreLayoutContext);
+}
 
 function CartButton({ store }: { store?: Store }) {
   const [hasCart, setHasCart] = useState(false);
@@ -22,7 +34,11 @@ function CartButton({ store }: { store?: Store }) {
     const check = () => setHasCart(!!window.localStorage.getItem(orderStorageKey(store.documentId)));
     check();
     window.addEventListener('storage', check);
-    return () => window.removeEventListener('storage', check);
+    window.addEventListener(ORDER_CART_EVENT, check);
+    return () => {
+      window.removeEventListener('storage', check);
+      window.removeEventListener(ORDER_CART_EVENT, check);
+    };
   }, [store?.documentId]);
 
   if (!hasCart || !store?.slug) return null;
@@ -178,6 +194,7 @@ export function ClientLayout({
   ].filter(link => link.show);
 
   return (
+    <StoreLayoutContext.Provider value={{ store, visibility }}>
     <AppShell
       header={embedded ? undefined : { height: 60 }}
       navbar={{
@@ -254,6 +271,11 @@ export function ClientLayout({
 
               {/* Cart + User Menu */}
               <Group gap="xs">
+                {store?.slug && (
+                  <Box visibleFrom="sm" style={{ width: 220 }}>
+                    <StoreSearchInput slug={store.slug} size="xs" placeholder="Search…" />
+                  </Box>
+                )}
                 <CartButton store={store} />
                 <AccountButton />
               </Group>
@@ -305,6 +327,13 @@ export function ClientLayout({
                 </Group>
               </Link>
             </Box>
+
+            {/* Search */}
+            {store?.slug && (
+              <Box>
+                <StoreSearchInput slug={store.slug} size="sm" placeholder="Search this store…" />
+              </Box>
+            )}
 
             {/* Navigation Links */}
             <StoreNavigation
@@ -360,5 +389,6 @@ export function ClientLayout({
         )}
       </AppShell.Main>
     </AppShell>
+    </StoreLayoutContext.Provider>
   );
 };

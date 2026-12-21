@@ -12,6 +12,18 @@ function createPicsumImageUrl(seed: string, width: number, height: number) {
   return `https://picsum.photos/seed/${safeSeed}/${width}/${height}?grayscale&blur=1`;
 }
 
+function getReadingMinutes(content?: Article['content']): number {
+  const words = (richTextToPlainText(content) || '').trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return 'Draft';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Draft';
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export interface BlogPostCardProps {
   post: Article;
   prefix?: string;
@@ -33,10 +45,8 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
   const excerpt = post?.seo?.metaDescription
     || stripMarkdown(richTextToPlainText(post?.content))
     || '';
-  const publishedDate = post.publishedAt ? new Date(post.publishedAt) : null;
-  const publishedDateLabel = publishedDate && !Number.isNaN(publishedDate.getTime())
-    ? publishedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : 'Draft';
+  const publishedDateLabel = formatDate(post?.publishedAt);
+  const readingMinutes = getReadingMinutes(post?.content);
 
   return (
     <Anchor href={linkHref} component={Link} underline="never" style={{ color: 'inherit', textDecoration: 'none', height: '100%', display: 'block' }}>
@@ -45,6 +55,7 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
         padding={0}
         radius="xl"
         withBorder
+        className="group"
         style={{
           borderColor: markketColors.neutral.gray,
           overflow: 'hidden',
@@ -56,8 +67,8 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
         onMouseEnter={(e) => {
           const el = e.currentTarget as HTMLElement;
           el.style.transform = 'translateY(-3px)';
-          el.style.boxShadow = `0 10px 28px ${markketColors.sections.blog.main}22`;
-          el.style.borderColor = `${markketColors.sections.blog.main}50`;
+          el.style.boxShadow = `0 12px 30px ${markketColors.sections.blog.main}22`;
+          el.style.borderColor = `${markketColors.sections.blog.main}55`;
         }}
         onMouseLeave={(e) => {
           const el = e.currentTarget as HTMLElement;
@@ -66,12 +77,12 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
           el.style.borderColor = markketColors.neutral.gray;
         }}
       >
-        <CardSection style={{ height: 180, overflow: 'hidden', flexShrink: 0 }}>
+        <CardSection style={{ aspectRatio: '16 / 10', overflow: 'hidden', flexShrink: 0 }}>
           {contentImage || coverUrl ? (
             <img
               src={contentImage || coverUrl}
               alt={post?.title}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.3s ease' }}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s ease' }}
               loading={imageLoading}
             />
           ) : (
@@ -89,8 +100,7 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  background: 'rgba(15, 23, 42, 0.14)',
-                  backdropFilter: 'blur(1px)',
+                  background: markketColors.gradients.overlay,
                 }}
               />
             </Box>
@@ -122,11 +132,11 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
             </Text>
           )}
 
-          <Group justify="space-between" align="center" mt="auto" pt="xs">
+          <Group justify="space-between" align="center" mt="auto" pt="xs" style={{ borderTop: `1px solid ${markketColors.neutral.lightGray}` }}>
             <Group gap={4}>
               <IconCalendar size={12} color={markketColors.neutral.mediumGray} />
               <Text size="xs" c="dimmed">
-                {publishedDateLabel}
+                {publishedDateLabel} · {readingMinutes} min read
               </Text>
             </Group>
             <Text

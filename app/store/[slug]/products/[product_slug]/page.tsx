@@ -6,6 +6,7 @@ import { Metadata } from "next";
 import { generateSEOMetadata } from "@/markket/metadata";
 import { notFound } from "next/navigation";
 import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
+import RelatedProducts from '@/app/components/ui/related.products';
 import { richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
 
 interface ProductSlugPageProps {
@@ -54,7 +55,7 @@ export default async function ProductSlugPage({ params }: ProductSlugPageProps) 
     strapiClient.getPage('product'),
     strapiClient.getPage('product', slug),
     strapiClient.getStore(slug),
-    strapiClient.getProducts({ page: 1, pageSize: 5 }, { filter: '', sort: 'updatedAt:desc' }, slug),
+    strapiClient.getProducts({ page: 1, pageSize: 7 }, { filter: '', sort: 'updatedAt:desc' }, slug),
   ]);
 
   const [product] = productRes?.data || [];
@@ -66,8 +67,10 @@ export default async function ProductSlugPage({ params }: ProductSlugPageProps) 
     return notFound();
   }
 
-  const relatedProducts = ((productsResponse?.data || []) as Product[])
-    .filter((item) => item.slug !== product_slug)
+  const otherProducts = ((productsResponse?.data || []) as Product[])
+    .filter((item) => item.slug !== product_slug);
+
+  const relatedProducts = otherProducts
     .slice(0, 4)
     .map((item) => ({
       href: `/${slug}/products/${item.slug}`,
@@ -77,6 +80,7 @@ export default async function ProductSlugPage({ params }: ProductSlugPageProps) 
   return (
     <>
       <ProductDisplay product={product as Product} page={(page || mainPage) as Page} store={store} />
+      <RelatedProducts slug={slug} products={otherProducts} />
       <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
         <StoreCrosslinks
           slug={slug}

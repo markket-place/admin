@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SegmentedControl, Stack } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import NavTable from '@/app/components/ui/nav.table';
 import type { Page } from '@/markket/page.d';
 import { tiendaClient } from '@/markket/api.tienda';
@@ -77,6 +78,30 @@ export default function PagesListClient({ storeSlug, initialPages }: PagesListCl
     return sortByRecent(pages);
   }, [pages, sortMode]);
 
+  const handlePublishToggle = useCallback(async (navItem: { key: string }) => {
+    const token = readTiendaAuthToken();
+    if (!token) return;
+    const page = pages.find((p) => getTiendaItemKey(p) === navItem.key);
+    if (!page) return;
+    const published = isPublished(page);
+    const data = published ? { unpublishNow: true, saveAsDraft: true } : { publishNow: true };
+    try {
+      await tiendaClient.updateContent(storeSlug, 'page', page.documentId || page.slug || '', data, { token });
+      setPages((prev) => prev.map((p) =>
+        getTiendaItemKey(p) === navItem.key
+          ? { ...p, publishedAt: published ? null : new Date().toISOString() }
+          : p,
+      ));
+      notifications.show({
+        title: published ? 'Now in draft' : 'Now live',
+        message: published ? 'Page hidden from the public site.' : 'Page is now visible on your live site.',
+        color: published ? 'yellow' : 'green',
+      });
+    } catch {
+      notifications.show({ title: 'Could not save', message: 'Please try again.', color: 'red' });
+    }
+  }, [pages, storeSlug]);
+
   const items = useMemo(
     () =>
       sortedPages.map((page) => {
@@ -90,6 +115,7 @@ export default function PagesListClient({ storeSlug, initialPages }: PagesListCl
           href: `/tienda/${storeSlug}/pages/${page.documentId || page.slug}`,
           previewHref: isPublished(page) && page.slug ? resolvePagePreviewHref(storeSlug, page.slug || '') : undefined,
           icon: 'page' as const,
+          status: isPublished(page) ? 'published' as const : 'draft' as const,
         };
       }),
     [sortedPages, storeSlug],
@@ -112,6 +138,7 @@ export default function PagesListClient({ storeSlug, initialPages }: PagesListCl
         items={items}
         loading={loading}
         searchPlaceholder="Search pages by title"
+        onPublishToggle={handlePublishToggle}
       />
     </Stack>
   );

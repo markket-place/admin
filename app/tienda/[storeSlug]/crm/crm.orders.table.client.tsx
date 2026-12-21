@@ -96,7 +96,15 @@ export default function CrmOrdersTableClient({ storeRef }: CrmOrdersTableClientP
         const payload = (await response.json()) as CrmCustomersResponse;
 
         if (!response.ok) {
-          throw new Error((payload as any)?.error || `Request failed (${response.status})`);
+          const err = (payload as unknown as { error?: unknown; message?: unknown });
+          const detail = typeof err?.error === 'string'
+            ? err.error
+            : (err?.error && typeof err.error === 'object' && typeof (err.error as { message?: unknown }).message === 'string')
+              ? (err.error as { message: string }).message
+              : typeof err?.message === 'string'
+                ? err.message
+                : null;
+          throw new Error(detail || `Request failed (${response.status})`);
         }
 
         const data = Array.isArray(payload?.data) ? payload.data : [];

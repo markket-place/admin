@@ -4,6 +4,9 @@ import { use, useEffect, useRef, useState } from "react";
 import { strapiClient } from "@/markket/api.strapi";
 import { Store } from "@/markket/store";
 import SubscriptionModal from "./SubscriptionModal";
+import InboxMessageCard from "./InboxMessageCard";
+import ShipmentCard from "./ShipmentCard";
+import DownloadsCard from "./DownloadsCard";
 import { markketplace } from "@/markket/config";
 import { getOrder, getOrderUuid, clearOrderUuid } from "@/markket/api.orders";
 import type { Order } from "@/markket/order";
@@ -20,6 +23,7 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
   const [store, setStore] = useState<Store | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasSessionId, setHasSessionId] = useState(false);
   const storeDocIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -32,6 +36,7 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
 
         const urlParams = new URLSearchParams(window.location.search);
         const orderUuid = urlParams.get("order_id") || (storeItem?.documentId ? getOrderUuid(storeItem.documentId) : null);
+        setHasSessionId(Boolean(urlParams.get("session_id")));
 
         if (orderUuid) {
           const orderData = await getOrder(orderUuid);
@@ -53,9 +58,10 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
   const isSettled = ['paid', 'complete', 'shipped'].includes(orderStatus);
   const isPending = !!orderUuid && (orderStatus === '' || orderStatus === 'open' || orderStatus === 'pending');
 
-  // The Stripe webhook may land after the redirect — poll while payment is still settling
+  // The Stripe webhook may land after the redirect — poll while payment is still settling.
+  // A return with session_id means payment started; no session_id means the buyer backed out.
   useEffect(() => {
-    if (!isPending || !orderUuid) return;
+    if (!isPending || !orderUuid || !hasSessionId) return;
     let attempts = 0;
     const interval = setInterval(async () => {
       attempts += 1;
@@ -68,7 +74,7 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
       if (attempts >= 10) clearInterval(interval);
     }, 3000);
     return () => clearInterval(interval);
-  }, [isPending, orderUuid]);
+  }, [isPending, orderUuid, hasSessionId]);
 
   // Only forget the cart once payment is confirmed
   useEffect(() => {
@@ -98,7 +104,11 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
             ? { icon: '↩', iconBg: 'bg-gray-100', color: 'gray', title: 'Order refunded', subtitle: 'This order has been refunded' }
             : orderStatus === 'invalid' || orderStatus === 'suspicious'
               ? { icon: '✕', iconBg: 'bg-red-50', color: 'red', title: 'Payment not completed', subtitle: 'This order could not be processed' }
-              : { icon: '🧾', iconBg: 'bg-gray-100', color: 'gray', title: order?.order_status ? `Order ${order.order_status}` : 'Order details', subtitle: 'Here is your order summary' };
+              : orderStatus === 'canceled' || orderStatus === 'cancelled'
+                ? { icon: '↩', iconBg: 'bg-gray-100', color: 'gray', title: 'Payment canceled', subtitle: 'Your cart is still saved — you can try again anytime' }
+                : isPending && !hasSessionId
+                  ? { icon: '🧾', iconBg: 'bg-gray-100', color: 'gray', title: 'Payment not started', subtitle: 'Your cart is still saved — you can try again anytime' }
+                  : { icon: '🧾', iconBg: 'bg-gray-100', color: 'gray', title: order?.order_status ? `Order ${order.order_status}` : 'Order details', subtitle: 'Here is your order summary' };
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
@@ -157,6 +167,38 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
           </Card>
         )}
 
+        {/* Digital downloads / links */}
+        {order && Array.isArray(order.downloads) && order.downloads.length > 0 && (
+          <DownloadsCard downloads={order.downloads} storeTitle={store?.title || store?.slug} />
+        )}
+
+        {/* Shipping / tracking */}
+        {order?.uuid && (
+          <ShipmentCard orderUuid={order.uuid} />
+        )}
+
+        {/* Message the store about this order */}
+        {order?.uuid && (
+          <InboxMessageCard
+            orderUuid={order.uuid}
+            storeTitle={store?.title || store?.slug}
+          />
+        )}
+
+        {/* Platform support */}
+        {order?.uuid && (
+          <Text size="xs" c="dimmed" ta="center">
+            Order issues or platform help? Email{" "}
+            <a
+              href={`mailto:support@markket.place?subject=${encodeURIComponent(`Order ${order.uuid}`)}&body=${encodeURIComponent(`Order ID: ${order.uuid}\nStore: ${store?.slug || slug}\n\n`)}`}
+              style={{ color: "inherit", textDecoration: "underline" }}
+            >
+              support@markket.place
+            </a>{" "}
+            with your order ID <code>{order.uuid}</code>.
+          </Text>
+        )}
+
         {/* Newsletter */}
         {store && (
           <Card withBorder radius="xl" p="lg">
@@ -199,8 +241,8 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
         )}
 
         <Group justify="center">
-          {(orderStatus === 'invalid' || orderStatus === 'suspicious') && (
-            <Button component="a" href={`/store/${slug}/checkout`} variant="filled" color="dark">
+          {(orderStatus === 'invalid' || orderStatus === 'suspicious' || ((orderStatus === 'canceled' || orderStatus === 'cancelled') && details.length > 0)) && (
+            <Button component="a" href={`/${slug}/checkout`} variant="filled" color="dark">
               Try payment again
             </Button>
           )}

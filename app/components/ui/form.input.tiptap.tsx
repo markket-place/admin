@@ -147,6 +147,9 @@ const ContentEditor = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCompactViewport, setIsCompactViewport] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkText, setLinkText] = useState('');
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
@@ -394,6 +397,19 @@ const ContentEditor = ({
         : typeof value === 'string' ? value : '',
   );
 
+  const uploadImageFileForPaste = async (file: File) => {
+    if (onUploadImage) {
+      const uploadUrl = await onUploadImage(file, imageAlt || file.name || 'Pasted image');
+      return { url: uploadUrl, data: null as Record<string, unknown> | null };
+    }
+    const response = await strapiClient.uploadImage(file, {
+      alternativeText: imageAlt || file.name || 'Pasted image',
+    });
+    const data = (response?.[0] as Record<string, unknown> | undefined) || null;
+    const url = (data?.url as string | undefined) || (response?.[0]?.url as string | undefined);
+    return { url, data };
+  };
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -426,6 +442,42 @@ const ContentEditor = ({
       handlePaste: (_view, event) => {
         const clipboard = event.clipboardData;
         if (!clipboard) return false;
+
+        // Pasting images (screenshots, copied images, mobile share/paste)
+        const imageFiles: File[] = [];
+        if (clipboard.files && clipboard.files.length > 0) {
+          for (const file of Array.from(clipboard.files)) {
+            if (file.type.startsWith('image/')) imageFiles.push(file);
+          }
+        }
+        if (imageFiles.length === 0 && clipboard.items) {
+          for (const item of Array.from(clipboard.items)) {
+            if (item.kind === 'file' && item.type.startsWith('image/')) {
+              const file = item.getAsFile();
+              if (file) imageFiles.push(file);
+            }
+          }
+        }
+
+        if (imageFiles.length > 0) {
+          event.preventDefault();
+          void (async () => {
+            for (const file of imageFiles) {
+              try {
+                const { url, data } = await uploadImageFileForPaste(file);
+                if (!url) continue;
+                editor?.chain().focus().setImage({
+                  src: url,
+                  alt: file.name || 'Pasted image',
+                  strapiImage: data ? JSON.stringify(data) : null,
+                }).run();
+              } catch (err) {
+                console.error('Pasted image upload failed:', err);
+              }
+            }
+          })();
+          return true;
+        }
 
         const plainText = clipboard.getData('text/plain');
         if (!plainText || !plainText.includes('\n')) return false;
@@ -810,6 +862,33 @@ const ContentEditor = ({
     };
   }, [autosaveKey, didCheckDraft, editor, format, isDraftRestoring, sourceContent]);
 
+  const openLinkModal = () => {
+    if (!editor) return;
+    const existingHref = (editor.getAttributes('link')?.href as string | undefined) || '';
+    const { from, to } = editor.state.selection;
+    const selectedText = from !== to ? editor.state.doc.textBetween(from, to, ' ') : '';
+    setLinkUrl(existingHref || 'https://');
+    setLinkText(selectedText || '');
+    setLinkModalOpen(true);
+  };
+
+  const applyLink = () => {
+    if (!editor) return;
+    const href = linkUrl.trim();
+    if (!href) {
+      setLinkModalOpen(false);
+      return;
+    }
+    if (linkText.trim() && !editor.state.selection.empty) {
+      editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+    } else if (linkText.trim()) {
+      editor.chain().focus().insertContent({ type: 'text', text: linkText.trim(), marks: [{ type: 'link', attrs: { href } }] }).run();
+    } else {
+      editor.chain().focus().setLink({ href }).run();
+    }
+    setLinkModalOpen(false);
+  };
+
   const copySourceContent = async () => {
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
     await navigator.clipboard.writeText(sourceContent);
@@ -956,32 +1035,7 @@ const ContentEditor = ({
                   borderBottom: '1px solid var(--mantine-color-gray-2)',
                 }}
               >
-                {isCompactViewport ? (
-                  /* Mobile: minimal toolbar */
-                  <>
-                    <RichTextEditor.ControlsGroup>
-                      <RichTextEditor.Bold />
-                      <RichTextEditor.Italic />
-                    </RichTextEditor.ControlsGroup>
-                    <RichTextEditor.ControlsGroup>
-                      <RichTextEditor.H2 />
-                      <RichTextEditor.H3 />
-                    </RichTextEditor.ControlsGroup>
-                    <RichTextEditor.ControlsGroup>
-                      <RichTextEditor.BulletList />
-                      <RichTextEditor.Link />
-                    </RichTextEditor.ControlsGroup>
-                    <RichTextEditor.ControlsGroup>
-                      <ActionIcon
-                        variant="subtle"
-                        onClick={openImageModal}
-                        aria-label="Insert image"
-                      >
-                        <IconPhotoPlus size={18} />
-                      </ActionIcon>
-                    </RichTextEditor.ControlsGroup>
-                  </>
-                ) : (
+                {isCompactViewport ? null : (
                   /* Desktop: full toolbar */
                   <>
                     <RichTextEditor.ControlsGroup>
@@ -1038,8 +1092,10 @@ const ContentEditor = ({
               {isCompactViewport && (
                 <Group
                   justify="space-between"
-                  px="sm"
+                  gap="xs"
+                  px="xs"
                   py={8}
+                  wrap="nowrap"
                   style={{
                     position: 'sticky',
                     bottom: 0,
@@ -1048,6 +1104,8 @@ const ContentEditor = ({
                     borderTop: '1px solid var(--mantine-color-gray-3)',
                     backdropFilter: 'blur(4px)',
                     paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
+                    overflowX: 'auto',
+                    WebkitOverflowScrolling: 'touch',
                   }}
                 >
                   <Group gap={6} wrap="nowrap">
@@ -1083,12 +1141,7 @@ const ContentEditor = ({
                           editor.chain().focus().unsetLink().run();
                           return;
                         }
-
-                        const existingHref = editor.getAttributes('link')?.href as string | undefined;
-                        const href = window.prompt('Enter URL', existingHref || 'https://');
-                        if (!href) return;
-
-                        editor.chain().focus().setLink({ href }).run();
+                        openLinkModal();
                       }}
                       title={editor.isActive('link') ? 'Remove link' : 'Add link'}
                     >
@@ -1404,6 +1457,42 @@ const ContentEditor = ({
               leftSection={<IconPhotoPlus size={16} />}
             >
               {editor?.isActive('image') ? 'Replace' : 'Insert Image'}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Modal
+        opened={linkModalOpen}
+        onClose={() => setLinkModalOpen(false)}
+        title="Add link"
+        centered
+        radius="md"
+      >
+        <Stack gap="sm">
+          <TextInput
+            label="URL"
+            placeholder="https://…"
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.currentTarget.value)}
+            leftSection={<IconLink size={16} />}
+            data-autofocus
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+          <TextInput
+            label="Link text (optional)"
+            placeholder="Text to display"
+            value={linkText}
+            onChange={(e) => setLinkText(e.currentTarget.value)}
+          />
+          <Group justify="flex-end">
+            <Button variant="subtle" size="sm" onClick={() => setLinkModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={applyLink} disabled={!linkUrl.trim()}>
+              Add link
             </Button>
           </Group>
         </Stack>
