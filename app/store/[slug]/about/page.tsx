@@ -1,9 +1,9 @@
-import { Container, Group, LoadingOverlay, Stack, Text } from '@mantine/core';
+import { Container, Group, LoadingOverlay, SimpleGrid, Stack, Text } from '@mantine/core';
 import { strapiClient } from '@/markket/api.strapi';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { IconInfoCircle, IconNotebook } from '@tabler/icons-react';
-import { PageList } from '@/app/components/ui/pages.list';
+import PageCard from '@/app/components/ui/page.card';
 import { generateSEOMetadata } from '@/markket/metadata';
 import { Page } from "@/markket/page";
 import { Metadata } from "next";
@@ -106,7 +106,15 @@ export default async function AboutPage({ params }: AboutPageProps) {
             </Group>
 
             <Suspense fallback={<LoadingOverlay visible />}>
-              <PageList pages={customPages} storeSlug={slug} />
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="lg">
+                {customPages.map((page) => (
+                  <PageCard
+                    key={page.id}
+                    page={page}
+                    href={`/${slug}/about/${page.slug}`}
+                  />
+                ))}
+              </SimpleGrid>
             </Suspense>
           </Stack>
         )}

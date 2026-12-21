@@ -1,6 +1,7 @@
-import { Container, Title, Stack, Paper } from '@mantine/core';
+import { Box, Container, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { strapiClient } from '@/markket/api.strapi';
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import PageContent from '@/app/components/ui/page.content';
 import { generateSEOMetadata } from '@/markket/metadata';
 import { Page, Album } from "@/markket";
@@ -8,7 +9,8 @@ import { Metadata } from "next";
 import Albums from '@/app/components/ui/albums.grid';
 import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import StorePageHeader from '@/app/components/ui/store.page.header';
-import { IconNotebook } from '@tabler/icons-react';
+import PageCard from '@/app/components/ui/page.card';
+import { IconArrowLeft, IconNotebook } from '@tabler/icons-react';
 import { markketColors } from '@/markket/colors.config';
 
 interface PageProps {
@@ -43,7 +45,8 @@ export default async function AboutPage({ params }: PageProps) {
   const page = response?.data?.[0];
   const store = storeResponse?.data?.[0];
   const relatedPages = (relatedPagesResponse?.data || []) as Page[];
-  const otherPages = relatedPages.filter((p) => p.slug !== page_slug && !['home', 'about'].includes(p.slug || ''));
+  const systemPages = ['home', 'about', 'blog', 'products', 'events', 'newsletter', 'search'];
+  const otherPages = relatedPages.filter((p) => p.slug !== page_slug && !systemPages.includes(p.slug || ''));
 
   if (!page) {
     notFound();
@@ -52,6 +55,22 @@ export default async function AboutPage({ params }: PageProps) {
   return (
     <Container size="md">
       <Stack gap="xl">
+        <Link
+          href={`/${slug}/about`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            width: 'fit-content',
+            color: markketColors.neutral.darkGray,
+            fontSize: 14,
+            fontWeight: 600,
+            textDecoration: 'none',
+          }}
+        >
+          <IconArrowLeft size={16} /> About
+        </Link>
+
         <StorePageHeader
           icon={<IconNotebook size={48} />}
           title={page.title || 'Page'}
@@ -61,16 +80,56 @@ export default async function AboutPage({ params }: PageProps) {
           iconColor={markketColors.sections.about.main}
         />
 
-        <Paper withBorder radius="xl" p={{ base: 'md', sm: 'xl' }} style={{ borderColor: 'rgba(15, 23, 42, 0.08)' }}>
+        <Paper
+          withBorder
+          radius="xl"
+          p={{ base: 'md', sm: 'xl' }}
+          style={{
+            borderColor: markketColors.neutral.lightGray,
+            background: markketColors.neutral.white,
+          }}
+        >
           <PageContent params={{ page }} />
         </Paper>
 
         {page?.albums && page.albums.length > 0 && (
           <Stack gap="md">
-            <Title order={2} size="h3" ta="left">
-              Gallery
-            </Title>
+            <Group gap="xs">
+              <Box
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 99,
+                  background: markketColors.sections.about.main,
+                }}
+              />
+              <Title order={2} size="h3" ta="left" style={{ color: markketColors.neutral.charcoal }}>
+                Gallery
+              </Title>
+            </Group>
             <Albums albums={page.albums as Album[]} store_slug={slug as ''} />
+          </Stack>
+        )}
+
+        {otherPages.length > 0 && (
+          <Stack gap="md">
+            <Stack gap={4}>
+              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.12em' }}>
+                More about {store?.title || slug}
+              </Text>
+              <Title order={2} size="h3" style={{ color: markketColors.neutral.charcoal }}>
+                More pages
+              </Title>
+            </Stack>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="lg">
+              {otherPages.slice(0, 4).map((relatedPage) => (
+                <PageCard
+                  key={relatedPage.id}
+                  page={relatedPage}
+                  href={`/${slug}/about/${relatedPage.slug}`}
+                />
+              ))}
+            </SimpleGrid>
           </Stack>
         )}
 

@@ -123,73 +123,24 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
         {posts.length > 0 ? (
           <Stack gap="xl">
             {featuredPost && (
-              <Paper withBorder radius="xl" style={{ overflow: 'hidden', borderColor: `${markketColors.sections.blog.main}33` }}>
-                <Stack gap="md" p="md" hiddenFrom="md">
-                  <Badge size="sm" radius="xl" variant="light" style={{ width: 'fit-content', background: markketColors.sections.blog.light, color: markketColors.sections.blog.main }}>
-                    Featured Story
-                  </Badge>
-                  <Text size="xs" fw={600} c="dimmed">
-                    {store.title}
-                  </Text>
-                  <Title order={2} style={{ color: markketColors.neutral.charcoal, fontSize: 'clamp(1.25rem, 6vw, 1.8rem)' }}>
-                    {featuredPost.title}
-                  </Title>
-                  {featuredExcerpt && (
-                    <Text c="dimmed" size="sm" style={{ lineHeight: 1.6 }}>
-                      {featuredExcerpt}{featuredExcerpt.length >= 240 ? '...' : ''}
-                    </Text>
-                  )}
-                  <Link
-                    href={`/${slug}/blog/${featuredPost.slug}`}
-                    style={{
-                      color: markketColors.sections.blog.main,
-                      width: 'fit-content',
-                      fontWeight: 700,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Read feature
-                  </Link>
-                  <Box
-                    style={{
-                      minHeight: 180,
-                      borderRadius: 16,
-                      background: featuredContentImage || featuredImage
-                        ? `url(${featuredContentImage || featuredImage}) center/cover no-repeat`
-                        : `url(${featuredFallbackImage}) center/cover no-repeat`,
-                      position: 'relative',
-                    }}
-                  />
-                </Stack>
-
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing={0} visibleFrom="md">
-                  <Box
-                    style={{
-                      minHeight: 320,
-                      background: featuredContentImage || featuredImage
-                        ? `url(${featuredContentImage || featuredImage}) center/cover no-repeat`
-                        : `url(${featuredFallbackImage}) center/cover no-repeat`,
-                      position: 'relative',
-                    }}
-                  >
-                    {!featuredContentImage && !featuredImage && (
-                      <Box
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          background: 'linear-gradient(180deg, rgba(2, 6, 23, 0.06) 0%, rgba(2, 6, 23, 0.42) 100%)',
-                        }}
-                      />
-                    )}
-                  </Box>
-                  <Stack gap="md" p="xl" justify="center">
+              <Paper
+                radius="xl"
+                withBorder
+                style={{
+                  overflow: 'hidden',
+                  borderColor: markketColors.neutral.gray,
+                  boxShadow: `0 16px 40px ${markketColors.sections.blog.main}14`,
+                }}
+              >
+                <SimpleGrid cols={{ base: 1, md: 2 }} spacing={0}>
+                  <Stack gap="md" p={{ base: 'md', md: 'xl' }} justify="center">
                     <Badge size="sm" radius="xl" variant="light" style={{ width: 'fit-content', background: markketColors.sections.blog.light, color: markketColors.sections.blog.main }}>
                       Featured Story
                     </Badge>
                     <Text size="xs" fw={600} c="dimmed">
                       {store.title}
                     </Text>
-                    <Title order={2} style={{ color: markketColors.neutral.charcoal, fontSize: 'clamp(1.35rem, 4vw, 2rem)' }}>
+                    <Title order={2} style={{ color: markketColors.neutral.charcoal, fontSize: 'clamp(1.35rem, 4vw, 2rem)', letterSpacing: '-0.02em' }}>
                       {featuredPost.title}
                     </Title>
                     {featuredExcerpt && (
@@ -206,9 +157,29 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
                         textDecoration: 'none',
                       }}
                     >
-                      Read feature
+                      Read feature →
                     </Link>
                   </Stack>
+                  <Box
+                    style={{
+                      minHeight: 220,
+                      order: -1,
+                      background: featuredContentImage || featuredImage
+                        ? `url(${featuredContentImage || featuredImage}) center/cover no-repeat`
+                        : `url(${featuredFallbackImage}) center/cover no-repeat`,
+                      position: 'relative',
+                    }}
+                  >
+                    {!featuredContentImage && !featuredImage && (
+                      <Box
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          background: markketColors.gradients.overlay,
+                        }}
+                      />
+                    )}
+                  </Box>
                 </SimpleGrid>
               </Paper>
             )}

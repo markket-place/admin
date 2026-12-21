@@ -12,6 +12,7 @@ import { useEmbeddedMode } from '@/app/hooks/useEmbeddedMode';
 import AccountButton from '@/app/components/ui/account.button';
 import { ORDER_CART_EVENT, orderStorageKey } from '@/markket/api.orders';
 import { IconShoppingCart } from '@tabler/icons-react';
+import StoreSearchInput from '@/app/components/ui/store.search.input';
 import './store-navbar.css';
 
 export type StoreLayoutContextValue = {
@@ -270,6 +271,11 @@ export function ClientLayout({
 
               {/* Cart + User Menu */}
               <Group gap="xs">
+                {store?.slug && (
+                  <Box visibleFrom="sm" style={{ width: 220 }}>
+                    <StoreSearchInput slug={store.slug} size="xs" placeholder="Search…" />
+                  </Box>
+                )}
                 <CartButton store={store} />
                 <AccountButton />
               </Group>
@@ -321,6 +327,13 @@ export function ClientLayout({
                 </Group>
               </Link>
             </Box>
+
+            {/* Search */}
+            {store?.slug && (
+              <Box>
+                <StoreSearchInput slug={store.slug} size="sm" placeholder="Search this store…" />
+              </Box>
+            )}
 
             {/* Navigation Links */}
             <StoreNavigation
