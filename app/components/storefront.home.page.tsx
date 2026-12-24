@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Container, Title, Text, Stack, Paper, Box, Overlay, Group, Badge, SimpleGrid } from "@mantine/core";
-import { IconArrowRight, IconShoppingBag, } from '@tabler/icons-react';
+import { IconArrowRight, } from '@tabler/icons-react';
 import StoreLinkButton from '@/app/components/ui/store.link.button';
 import PageContent from '@/app/components/ui/page.content';
 import { StoreTabs } from '@/app/components/ui/store.tabs';
@@ -241,37 +241,10 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                     </Text>
                   )}
                 </Stack>
-
-                <Group gap="sm">
-                  {showShop && publishedProducts.length > 0 && (
-                    <StoreLinkButton
-                      href={`/${slug}/products`}
-                      size="lg"
-                      radius="xl"
-                      leftSection={<IconShoppingBag size={20} />}
-                      style={{ background: markketColors.sections.shop.main }}
-                    >
-                      Shop
-                    </StoreLinkButton>
-                  )}
-                  {showBlog && publishedPosts.length > 0 && (
-                    <StoreLinkButton
-                      href={`/${slug}/blog`}
-                      size="lg"
-                      radius="xl"
-                      variant="default"
-                    >
-                      Blog
-                    </StoreLinkButton>
-                  )}
-                </Group>
-
                 {store?.urls?.length > 0 && (
                   <StoreTabs urls={store.urls} basePath={`/${slug}`} />
                 )}
-
               </Stack>
-
               <Stack gap="md">
                 <Box
                   style={{
@@ -352,6 +325,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
 
                 {categories.length > 0 && (
                   <Group gap="xs" wrap="wrap">
+                    {/** @TODO: remove categories with no products   */}
                     {categories.map((category) => (
                       <StoreLinkButton
                         key={category.documentId || category.slug}
