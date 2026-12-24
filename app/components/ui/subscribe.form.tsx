@@ -31,7 +31,7 @@ export function SubscribeForm({ store }: SubscribeFormProps) {
   });
 
   const handleSubmit = async (values: { email: string }) => {
-    const url = new URL('/api/subscribers/subscribe', markketplace.api);
+    const url = new URL('/api/subscribers', markketplace.api);
 
     try {
       console.log(`[subscribe/form] -> POST ${url.toString()} email:${values.email} store:${store?.documentId || 'none'}`);
@@ -42,7 +42,7 @@ export function SubscribeForm({ store }: SubscribeFormProps) {
         },
         body: JSON.stringify({
           data: {
-            Email: values.email,
+            email: values.email,
             stores: [`${store?.documentId || ''}`],
           }
         }),
