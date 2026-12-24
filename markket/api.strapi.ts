@@ -508,7 +508,7 @@ export class StrapiClient {
     });
   }
 
-  async getCategories(store_slug: string = this.storeSlug) {
+  async getCategories(store_slug: string = this.storeSlug, { populate }: { populate?: string } = {}) {
     return this.fetch<Category>({
       contentType: 'categories',
       filters: {
@@ -523,7 +523,7 @@ export class StrapiClient {
       },
       sort: 'name:asc',
       paginate: { page: 1, pageSize: 100 },
-      populate: 'seo,seo.socialImage,stores',
+      populate: populate || 'seo,seo.socialImage,stores',
     });
   }
 
