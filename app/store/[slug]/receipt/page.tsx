@@ -212,10 +212,15 @@ export default function ReceiptPage({ params }: ReceiptPageProps) {
                   e.preventDefault();
                   const email = (e.currentTarget.elements.namedItem("email") as HTMLInputElement).value;
                   try {
-                    const res = await fetch(new URL("/api/subscribers/subscribe", markketplace.api), {
+                    const res = await fetch(new URL("/api/subscribers", markketplace.api), {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ data: { Email: email, stores: [store.documentId] } }),
+                      body: JSON.stringify({
+                        data: {
+                          email,
+                          stores: [store.documentId]
+                        }
+                      }),
                     });
                     if (!res.ok) throw new Error();
                     (e.target as HTMLFormElement).reset();
