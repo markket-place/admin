@@ -34,20 +34,24 @@
 - [ ] tienda: image upload review, upgrade, swap
 - [ ] storefront: display events|articles with categories
 
-### 0.14.0
+### 0.15.0
 
-- [x] tienda/onboarding: create store form adds categories, comma, separated
+- [ ] storefront: hide categories with no products
 - [ ] tienda: new design with colors
 - [ ] tienda: image modal canvas UI
-- [x] tienda: add categories to products, events, article, page
-- [x] tienda: in manage screen, link to manage categories, edit category page
 - [ ] storefront: use /related endpoints in products, events, articles
 - [ ] tienda: edit order status, shipping info
 - [ ] storefront: display /products using categories
-- [x] storefront: display / product sections using categories
 - [ ] storefront: display /products/c/:category page
 - [ ] storefront: display /products/c/:category/:product_slug page
 - [ ] storefront: pagination in products / events
+
+### 0.14.0
+
+- [x] tienda/onboarding: create store form adds categories, comma, separated
+- [x] tienda: add categories to products, events, article, page
+- [x] tienda: in manage screen, link to manage categories, edit category page
+- [x] storefront: display / product sections using categories
 - [x] storefront: in /receipt, order info, display inbox messages
 - [x] storefront: in /receipt, order info, post inbox message
 - [x] storefront: in /receipt, order info, delete(archive) inbox message
