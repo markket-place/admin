@@ -7,13 +7,13 @@ import type { Event } from '@/markket/event';
 import type { Album } from '@/markket/album';
 
 const DEFAULT_CONTENT_POPULATE: Record<TiendaContentType, string[]> = {
-  article: ['seo', 'seo.socialImage', 'tags', 'cover', 'store', 'store.logo'],
+  article: ['seo', 'seo.socialImage', 'tags', 'cover', 'store', 'store.logo', 'category'],
   page: ['seo', 'seo.socialImage', 'store', 'store.logo', 'albums', 'albums.cover', 'albums.seo', 'albums.tracks'],
-  product: ['seo', 'seo.socialImage', 'thumbnail', 'slides', 'prices', 'stores', 'stores.logo', 'extras'],
-  event: ['seo', 'seo.socialImage', 'tag', 'thumbnail', 'slides', 'prices', 'stores', 'locations'],
+  product: ['seo', 'seo.socialImage', 'thumbnail', 'slides', 'prices', 'stores', 'stores.logo', 'extras', 'category'],
+  event: ['seo', 'seo.socialImage', 'tag', 'thumbnail', 'slides', 'prices', 'stores', 'locations', 'category'],
   album: ['seo', 'cover', 'tracks', 'tracks.seo', 'tracks.media', 'store', 'store.logo'],
   track: ['seo', 'media', 'urls', 'store', 'store.logo'],
-  category: ['seo'],
+  category: ['seo', 'stores'],
   shortner: ['seo'],
   order: ['seo'],
 };

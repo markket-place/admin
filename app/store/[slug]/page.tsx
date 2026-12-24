@@ -10,6 +10,7 @@ import type { Product } from '@/markket/product';
 import type { Article } from '@/markket/article';
 import type { Event } from '@/markket/event';
 import type { Page } from '@/markket/page';
+import type { Category } from '@/markket/category';
 import { cache } from 'react';
 import './storefront-rails.css';
 import StorefrontHome from '@/app/components/storefront.home.page';
@@ -206,9 +207,9 @@ export default async function StorePage({
   const visibilityRef = String(store.documentId || store.slug || slug);
 
   const now = new Date();
-  const [visibilityResponse, productsResponse, postsResponse, upcomingEventsResponse, pagesResponse] = await Promise.all([
+  const [visibilityResponse, productsResponse, postsResponse, upcomingEventsResponse, pagesResponse, categoriesResponse] = await Promise.all([
     strapiClient.getStoreVisibility(visibilityRef),
-    strapiClient.getProducts({ page: 1, pageSize: 6 }, { filter: '', sort: 'updatedAt:desc' }, slug),
+    strapiClient.getProducts({ page: 1, pageSize: 100 }, { filter: '', sort: 'updatedAt:desc' }, slug),
     strapiClient.getPosts({ page: 1, pageSize: 6 }, { sort: 'updatedAt:desc' }, slug),
     strapiClient.getEvents(slug, {
       filter: { startDate: { $gte: now.toISOString() } },
@@ -217,6 +218,7 @@ export default async function StorePage({
       status: 'published',
     }),
     strapiClient.getPages(slug),
+    strapiClient.getCategories(slug),
   ]);
 
   const pastEventsResponse = await (async () => {
@@ -246,6 +248,7 @@ export default async function StorePage({
   const eventsToDisplay = upcomingEvents.length > 0 ? upcomingEvents : pastEvents;
   const isShowingPastOnly = upcomingEvents.length === 0 && pastEvents.length > 0;
   const pages = (pagesResponse?.data || []) as Page[];
+  const categories = (categoriesResponse?.data || []) as Category[];
   const publishedProducts = products.filter((item) => isPublishedEntry(item));
   const publishedPosts = posts.filter((item) => isPublishedEntry(item));
   const publishedPages = pages.filter((item) => isPublishedEntry(item));
@@ -481,6 +484,21 @@ export default async function StorePage({
   const hasPresentationContent = hasHomePageStory || hasStoreDescription || slides.length > 0 || storeImages.length > 0;
   const shouldShowEmptyLaunchState = !hasPublishedCollections && !hasPresentationContent;
 
+  const categoryRails = categories
+    .map((category) => ({
+      category,
+      products: publishedProducts.filter((product) => {
+        const productCategory = product.category;
+        if (!productCategory) return false;
+        if (category.documentId && productCategory.documentId) {
+          return productCategory.documentId === category.documentId;
+        }
+        return productCategory.slug === category.slug;
+      }),
+    }))
+    .filter((rail) => rail.products.length > 0);
+  const uncategorizedProducts = publishedProducts.filter((product) => !product.category);
+
   return (
     <StorefrontHome
       homePage={homePage}
@@ -509,6 +527,9 @@ export default async function StorePage({
       shouldShowEmptyLaunchState={shouldShowEmptyLaunchState}
       sectionLinks={sectionLinks}
       productsCount={Math.max(visibilityCounts?.products_count || 0, publishedProducts.length)}
+      categories={categories}
+      categoryRails={categoryRails}
+      uncategorizedProducts={uncategorizedProducts}
     />
   );
 };

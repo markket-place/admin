@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, Divider, Paper, Stack, Text } from '@mantine/core';
+import { Badge, Button, Divider, Group, Paper, Stack, Text } from '@mantine/core';
 import TiendaItemSkeleton from '@/app/components/ui/tienda.item.skeleton';
 import SmartBackButton from '@/app/components/ui/smart.back.button';
 import TiendaDetailShell from '@/app/components/ui/tienda.detail.shell';
 import BlogItemActions from './blog.item.actions';
+import CategoryBadge from '../categories/category.badge';
 import { findBlogArticle } from './blog.find';
 import ContentMediaPreview from '@/app/components/ui/content.media.preview';
 import PageContent from '@/app/components/ui/page.content';
@@ -127,6 +128,9 @@ export default function TiendaBlogItemPageClient({ storeSlug, itemId }: TiendaBl
       }
     >
       <Stack gap="md">
+        <Group gap="xs" wrap="wrap">
+          <CategoryBadge category={post.category} />
+        </Group>
         <Text c="dimmed">{post.seo?.metaDescription || 'No summary yet.'}</Text>
 
         <ContentMediaPreview

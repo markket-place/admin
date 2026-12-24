@@ -16,6 +16,7 @@ export { type Subscriber } from './newsletter';
 export { type Order } from './order';
 export { type CrmCustomer, type CrmCustomerSubscriber, type CrmSubscriberStatus } from './crm';
 export { type Tag } from './tag';
+export { type Category } from './category';
 export { type RichTextValue, type StoredRichText, type TiptapDoc, type StrapiBlock } from './richtext';
 
 type EventRecord = Event;

@@ -23,5 +23,9 @@ export default async function TiendaContentIndexPage({ params }: TiendaContentIn
     redirect(`/tienda/${encodeURIComponent(storeSlug)}/events`);
   }
 
+  if (contentType === 'category' || contentType === 'categories') {
+    redirect(`/tienda/${encodeURIComponent(storeSlug)}/categories`);
+  }
+
   redirect(`/dashboard/${encodeURIComponent(contentType)}?store=${encodeURIComponent(storeSlug)}`);
 }

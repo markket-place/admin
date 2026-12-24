@@ -131,7 +131,8 @@ export default function EventListClient({ storeSlug, initialEvents }: EventListC
         const key = getTiendaItemKey(event);
         const statusText = isPublished(event) ? 'Published' : 'Draft';
         const locationLabel = getEventLocationLabel(event);
-        const subtitleBase = `${statusText} · ${formatDate(event.startDate)} · ${event.slug}`;
+        const categoryLabel = event.category?.name || event.category?.slug || '';
+        const subtitleBase = `${statusText} · ${formatDate(event.startDate)} · ${event.slug}${categoryLabel ? ` · ${categoryLabel}` : ''}`;
 
         return {
           key,

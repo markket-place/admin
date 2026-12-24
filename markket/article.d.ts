@@ -13,6 +13,7 @@ export interface Article {
   publishedAt: string | null;
   tiendaPublication?: { visibleStatus?: 'published' | 'draft' | 'unpublished'; publishedAt?: string | null };
   tags?: Tag[];
+  category?: { id?: number; documentId?: string; name?: string; slug?: string } | null;
   content: ContentBlock[];
   store?: Store;
   seo: SEO,

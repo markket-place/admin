@@ -111,11 +111,12 @@ export default function ProductListClient({ storeSlug, initialProducts }: Produc
       sortedProducts.map((product) => {
         const key = getTiendaItemKey(product);
         const statusText = isPublished(product) ? 'Published' : 'Draft';
+        const categoryLabel = product.category?.name || product.category?.slug || '';
 
         return {
           key,
           title: product.name || 'Untitled product',
-          subtitle: `${statusText} · ${formatDate(product.updatedAt || product.createdAt)} · ${product.slug}`,
+          subtitle: `${statusText} · ${formatDate(product.updatedAt || product.createdAt)} · ${product.slug}${categoryLabel ? ` · ${categoryLabel}` : ''}`,
           href: `/tienda/${storeSlug}/products/${product.documentId || product.slug}`,
           previewHref: isPublished(product) && product.slug ? `/${storeSlug}/products/${product.slug}` : undefined,
           icon: 'product' as const,

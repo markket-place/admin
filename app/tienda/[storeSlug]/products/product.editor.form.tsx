@@ -15,6 +15,7 @@ import {
   slugifyTiendaValue,
 } from '@/markket/helpers.tienda';
 import { richTextToHtml } from '@/markket/richtext.utils';
+import CategorySelect from '../categories/category.select';
 
 type ProductEditorFormProps = {
   storeSlug: string;
@@ -32,6 +33,7 @@ type ProductEditorFormProps = {
     thumbnailDocumentId?: string;
     tagIds?: number[];
     slideDocumentIds?: number[];
+    categoryDocumentId?: string;
     initialSEO?: Record<string, unknown>;
   };
 };
@@ -43,6 +45,7 @@ type ProductFormValues = {
   seoTitle: string;
   seoDescription: string;
   sourceUrl: string;
+  categoryDocumentId: string | null;
 };
 
 function normalizeProductDescription(value: unknown): string {
@@ -69,6 +72,7 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
       seoTitle: initial?.seoTitle || '',
       seoDescription: initial?.seoDescription || '',
       sourceUrl: initial?.sourceUrl || '',
+      categoryDocumentId: initial?.categoryDocumentId || null,
     },
     validate: {
       name: (value) => (value.trim() ? null : 'Name is required.'),
@@ -115,7 +119,8 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
       || form.values.description !== snap.description
       || form.values.seoTitle !== snap.seoTitle
       || form.values.seoDescription !== snap.seoDescription
-      || form.values.sourceUrl !== snap.sourceUrl,
+      || form.values.sourceUrl !== snap.sourceUrl
+      || form.values.categoryDocumentId !== snap.categoryDocumentId,
     );
   }, [
     form.values.name,
@@ -124,6 +129,7 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
     form.values.seoTitle,
     form.values.seoDescription,
     form.values.sourceUrl,
+    form.values.categoryDocumentId,
   ]);
 
   const handleSubmit = async () => {
@@ -169,6 +175,12 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
     }
     if (initial?.slideDocumentIds && initial.slideDocumentIds.length > 0) {
       payload.Slides = initial.slideDocumentIds.map((id) => ({ id }));
+    }
+
+    if (form.values.categoryDocumentId) {
+      payload.category = { documentId: form.values.categoryDocumentId };
+    } else if (mode === 'edit' && initial?.categoryDocumentId) {
+      payload.category = null;
     }
 
     try {
@@ -273,6 +285,13 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
         format="html"
         minHeight={320}
         placeholder="Write product description..."
+      />
+
+      <CategorySelect
+        storeRef={storeRef}
+        value={form.values.categoryDocumentId}
+        onChange={(value) => form.setFieldValue('categoryDocumentId', value)}
+        disabled={isSubmitting}
       />
 
       <TextInput

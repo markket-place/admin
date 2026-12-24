@@ -109,6 +109,12 @@ type StorefrontHomeProps = {
   shouldShowEmptyLaunchState?: boolean;
   sectionLinks?: any[];
   productsCount?: number;
+  categories?: Array<{ documentId?: string; name?: string; slug?: string }>;
+  categoryRails?: Array<{
+    category: { documentId?: string; name?: string; slug?: string };
+    products: Product[];
+  }>;
+  uncategorizedProducts?: Product[];
 };
 
 const StorefrontHome = (props: StorefrontHomeProps) => {
@@ -140,6 +146,9 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
     shouldShowEmptyLaunchState = false,
     sectionLinks = [],
     productsCount,
+    categories = [],
+    categoryRails = [],
+    uncategorizedProducts = [],
   } = props;
 
   const totalProducts = productsCount ?? publishedProducts.length;
@@ -320,14 +329,14 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
         <Container size="lg" pb="xl">
           <Stack gap="xl">
             {showShop && publishedProducts.length > 0 && (
-              <Stack gap="md">
+              <Stack gap="lg">
                 <Group justify="space-between" align="flex-end">
                   <Stack gap={2}>
                     <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.shop.main }}>
                       Shop
                     </Text>
                     <Title order={2} style={{ letterSpacing: '-0.03em' }}>
-                      Featured products
+                      {categoryRails.length > 0 ? 'Browse by category' : 'Featured products'}
                     </Title>
                   </Stack>
                   <StoreLinkButton
@@ -340,27 +349,101 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                     View all
                   </StoreLinkButton>
                 </Group>
-                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg" verticalSpacing="lg">
-                  {featuredProducts.map((product) => (
-                    <ProductCard
-                      key={product.documentId || product.id || product.slug}
-                      product={product}
-                      slug={slug}
-                    />
-                  ))}
-                </SimpleGrid>
-                <Group justify="center">
-                  {/* <StoreLinkButton
-                    href={`/${slug}/bodega`}
-                    variant="subtle"
-                    radius="xl"
-                    size="xs"
-                    leftSection={<IconBuildingWarehouse size={14} />}
-                    style={{ color: markketColors.neutral.darkGray }}
-                  >
-                    Bodega view — scan all sizes &amp; stock
-                  </StoreLinkButton> */}
-                </Group>
+
+                {categories.length > 0 && (
+                  <Group gap="xs" wrap="wrap">
+                    {categories.map((category) => (
+                      <StoreLinkButton
+                        key={category.documentId || category.slug}
+                        href={`/${slug}/products/c/${category.slug}`}
+                        variant="light"
+                        radius="xl"
+                        size="sm"
+                        style={{
+                          background: markketColors.sections.shop.light,
+                          color: markketColors.sections.shop.main,
+                        }}
+                      >
+                        {category.name || category.slug}
+                      </StoreLinkButton>
+                    ))}
+                  </Group>
+                )}
+
+                {categoryRails.length > 0 ? (
+                  <Stack gap="xl">
+                    {categoryRails.map(({ category, products }) => (
+                      <Stack key={category.documentId || category.slug} gap="sm">
+                        <Group justify="space-between" align="center">
+                          <Title order={3} size="h4" style={{ letterSpacing: '-0.02em', color: markketColors.neutral.charcoal }}>
+                            {category.name || category.slug}
+                          </Title>
+                          <Link
+                            href={`/${slug}/products/c/${category.slug}`}
+                            style={{
+                              color: markketColors.sections.shop.main,
+                              fontSize: 13,
+                              fontWeight: 600,
+                              textDecoration: 'none',
+                            }}
+                          >
+                            View all →
+                          </Link>
+                        </Group>
+                        <Group
+                          align="flex-start"
+                          gap="md"
+                          wrap="nowrap"
+                          className="storefront-rail"
+                          style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
+                        >
+                          {products.slice(0, 8).map((product) => (
+                            <Box
+                              key={product.documentId || product.id || product.slug}
+                              style={{ flex: railCardBasis(products.length), scrollSnapAlign: 'start' }}
+                            >
+                              <ProductCard product={product} slug={slug} category_slug={category.slug} />
+                            </Box>
+                          ))}
+                        </Group>
+                      </Stack>
+                    ))}
+
+                    {uncategorizedProducts.length > 0 && (
+                      <Stack gap="sm">
+                        <Title order={3} size="h4" style={{ letterSpacing: '-0.02em', color: markketColors.neutral.charcoal }}>
+                          More from the shop
+                        </Title>
+                        <Group
+                          align="flex-start"
+                          gap="md"
+                          wrap="nowrap"
+                          className="storefront-rail"
+                          style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
+                        >
+                          {uncategorizedProducts.slice(0, 8).map((product) => (
+                            <Box
+                              key={product.documentId || product.id || product.slug}
+                              style={{ flex: railCardBasis(uncategorizedProducts.length), scrollSnapAlign: 'start' }}
+                            >
+                              <ProductCard product={product} slug={slug} />
+                            </Box>
+                          ))}
+                        </Group>
+                      </Stack>
+                    )}
+                  </Stack>
+                ) : (
+                  <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg" verticalSpacing="lg">
+                    {featuredProducts.map((product) => (
+                      <ProductCard
+                        key={product.documentId || product.id || product.slug}
+                        product={product}
+                        slug={slug}
+                      />
+                    ))}
+                  </SimpleGrid>
+                )}
               </Stack>
             )}
 

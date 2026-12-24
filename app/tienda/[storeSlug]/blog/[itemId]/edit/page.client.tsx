@@ -103,6 +103,7 @@ export default function TiendaBlogEditPageClient({ storeSlug, itemId }: TiendaBl
           seoSocialImageDocumentId: post.seo?.socialImage?.documentId,
           coverDocumentId: post.cover?.documentId,
           tagIds: post.tags?.map((t) => t.id).filter(Boolean) ?? [],
+          categoryDocumentId: post.category?.documentId,
           initialSEO: post.seo as Record<string, unknown> | undefined,
         }}
       />

@@ -111,12 +111,13 @@ export default function BlogListClient({ storeSlug, initialPosts }: BlogListClie
       sortedPosts.map((post) => {
         const key = getTiendaItemKey(post);
         const statusText = isPublished(post) ? 'Published' : 'Draft';
+        const categoryLabel = post.category?.name || post.category?.slug || '';
 
         return {
           key,
           title: post.title || 'Untitled article',
           publishedAt: post.publishedAt,
-          subtitle: `${statusText} · ${formatDate(post.updatedAt || post.createdAt)} · ${post.documentId || post.slug || 'no-id'}`,
+          subtitle: `${statusText} · ${formatDate(post.updatedAt || post.createdAt)} · ${post.documentId || post.slug || 'no-id'}${categoryLabel ? ` · ${categoryLabel}` : ''}`,
           href: `/tienda/${storeSlug}/blog/${post.documentId || post.slug}`,
           previewHref: isPublished(post) && post.slug ? `/${storeSlug}/blog/${post.slug}` : undefined,
           icon: 'article' as const,

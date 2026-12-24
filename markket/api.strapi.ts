@@ -1,6 +1,7 @@
 import { StrapiResponse, FetchOptions } from './index.d';
 import { Store } from './store';
 import { Page } from './page';
+import type { Category } from './category';
 import type { StoreVisibility, StoreVisibilityResponse } from './store.visibility.d';
 import qs from 'qs';
 
@@ -410,12 +411,12 @@ export class StrapiClient {
           $eq: product_slug
         }
       },
-      populate: 'seo.socialImage,thumbnail,slides,prices,stores,extras'
+      populate: 'seo.socialImage,thumbnail,slides,prices,stores,extras,category'
     });
   }
 
-  async getProducts(paginate: { page: number; pageSize: number }, options: { filter: string, sort: string, search?: string }, store_slug: string) {
-    const { sort, search } = options;
+  async getProducts(paginate: { page: number; pageSize: number }, options: { filter: string; sort: string; search?: string; categorySlug?: string }, store_slug: string) {
+    const { sort, search, categorySlug } = options;
     const trimmed = search?.trim();
 
     return this.fetch({
@@ -426,6 +427,15 @@ export class StrapiClient {
             $eq: store_slug,
           }
         },
+        ...(categorySlug
+          ? {
+              category: {
+                slug: {
+                  $eq: categorySlug,
+                },
+              },
+            }
+          : {}),
         ...(trimmed
           ? {
               $or: [
@@ -439,11 +449,11 @@ export class StrapiClient {
       },
       sort,
       paginate,
-      populate: 'seo.socialImage,thumbnail,slides,prices,stores'
+      populate: 'seo.socialImage,thumbnail,slides,prices,stores,category'
     });
   }
 
-  async getEvents(store_slug: string = this.storeSlug, options?: { filter?: any; sort?: string; paginate?: { page: number; pageSize: number }; status?: string; search?: string }) {
+  async getEvents(store_slug: string = this.storeSlug, options?: { filter?: any; sort?: string; paginate?: { page: number; pageSize: number }; status?: string; search?: string; categorySlug?: string }) {
     const trimmed = options?.search?.trim();
     const filters = {
       stores: {
@@ -451,6 +461,15 @@ export class StrapiClient {
           $eq: store_slug,
         },
       },
+      ...(options?.categorySlug
+        ? {
+            category: {
+              slug: {
+                $eq: options.categorySlug,
+              },
+            },
+          }
+        : {}),
       ...(trimmed
         ? {
             $or: [
@@ -468,7 +487,7 @@ export class StrapiClient {
       status: (options?.status || 'published') as "published" | "draft" | "all",
       sort: options?.sort,
       paginate: options?.paginate,
-      populate: 'seo,seo.socialImage,tag,thumbnail,slides,prices,stores',
+      populate: 'seo,seo.socialImage,tag,thumbnail,slides,prices,stores,category',
     });
   }
 
@@ -486,6 +505,43 @@ export class StrapiClient {
         }
       },
       populate: 'seo,seo.socialImage,tag,thumbnail,slides,prices,stores'
+    });
+  }
+
+  async getCategories(store_slug: string = this.storeSlug) {
+    return this.fetch<Category>({
+      contentType: 'categories',
+      filters: {
+        stores: {
+          slug: {
+            $eq: store_slug,
+          },
+        },
+        is_active: {
+          $eq: true,
+        },
+      },
+      sort: 'name:asc',
+      paginate: { page: 1, pageSize: 100 },
+      populate: 'seo,seo.socialImage,stores',
+    });
+  }
+
+  async getCategoryBySlug(category_slug: string, store_slug: string = this.storeSlug) {
+    return this.fetch<Category>({
+      contentType: 'categories',
+      filters: {
+        slug: {
+          $eq: category_slug,
+        },
+        stores: {
+          slug: {
+            $eq: store_slug,
+          },
+        },
+      },
+      paginate: { page: 1, pageSize: 1 },
+      populate: 'seo,seo.socialImage,stores',
     });
   }
 
@@ -675,8 +731,8 @@ export class StrapiClient {
     });
   };
 
-  async getPosts(paginate: { page: number; pageSize: number }, options: { filter?: string, sort: string, search?: string }, store_slug?: string) {
-    const { sort, search } = options;
+  async getPosts(paginate: { page: number; pageSize: number }, options: { filter?: string, sort: string, search?: string; categorySlug?: string }, store_slug?: string) {
+    const { sort, search, categorySlug } = options;
     const trimmed = search?.trim();
 
     return this.fetch({
@@ -689,6 +745,15 @@ export class StrapiClient {
             $eq: store_slug || this.storeSlug
           },
         },
+        ...(categorySlug
+          ? {
+              category: {
+                slug: {
+                  $eq: categorySlug,
+                },
+              },
+            }
+          : {}),
         ...(trimmed
           ? {
               $or: [
@@ -700,7 +765,7 @@ export class StrapiClient {
           : {}),
       },
       paginate,
-      populate: 'seo.socialImage,tags,cover,store',
+      populate: 'seo.socialImage,tags,cover,store,category',
     });
   }
 
@@ -877,6 +942,53 @@ export class StrapiClient {
   };
 
 
+
+  /**
+   * Public related-content endpoint: /api/:type/:documentId/related
+   * Requires the Strapi Public role to have the `related` permission enabled.
+   */
+  async getRelated<T = unknown>(
+    type: 'products' | 'events' | 'articles' | 'pages',
+    documentId: string,
+    options: {
+      limit?: number;
+      storeDocumentId?: string;
+      categoryDocumentId?: string;
+      includeReferralStores?: boolean;
+    } = {},
+  ): Promise<{ data: T[]; meta?: { limit?: number; total?: number; candidateWindow?: number } }> {
+    if (!documentId) return { data: [] };
+
+    const params = new URLSearchParams();
+    params.set('limit', String(Math.min(50, Math.max(1, options.limit ?? 12))));
+    if (options.storeDocumentId) params.set('storeDocumentId', options.storeDocumentId);
+    if (options.categoryDocumentId) params.set('categoryDocumentId', options.categoryDocumentId);
+    if (options.includeReferralStores) params.set('includeReferralStores', 'true');
+
+    const url = new URL(`api/${type}/${encodeURIComponent(documentId)}/related?${params.toString()}`, this.baseUrl);
+
+    try {
+      const response = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        return { data: [] };
+      }
+
+      const payload = await response.json();
+      return {
+        data: Array.isArray(payload?.data) ? payload.data : [],
+        meta: payload?.meta,
+      };
+    } catch (error) {
+      if (!isDynamicServerUsageError(error)) {
+        console.error('Error fetching related content:', error);
+      }
+      return { data: [] };
+    }
+  }
 
   /**
    *

@@ -63,6 +63,7 @@ export interface Event {
   locale: string;
   seo?: SEO;
   tag?: Tag[];
+  category?: { id?: number; documentId?: string; name?: string; slug?: string } | null;
   stores?: Store[];
   thumbnail?: ImageData;
 }

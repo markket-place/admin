@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Anchor, Badge, Button, Divider, Paper, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Button, Divider, Group, Paper, Stack, Text } from '@mantine/core';
 import TiendaItemSkeleton from '@/app/components/ui/tienda.item.skeleton';
 import { IconExternalLink, } from '@tabler/icons-react';
 import SmartBackButton from '@/app/components/ui/smart.back.button';
 import TiendaDetailShell from '@/app/components/ui/tienda.detail.shell';
+import CategoryBadge from '../categories/category.badge';
 import RichTextContent from '@/app/components/ui/richtext.content';
 import ContentMediaPreview from '@/app/components/ui/content.media.preview';
 import PublicLinkActions from '@/app/components/ui/public.link.actions';
@@ -146,6 +147,9 @@ export default function TiendaProductItemPageClient({ storeSlug, itemId }: Tiend
       }
     >
       <Stack gap="md">
+        <Group gap="xs" wrap="wrap">
+          <CategoryBadge category={product.category} />
+        </Group>
         <Text c="dimmed">{product.seo?.metaDescription || 'No summary yet.'}</Text>
 
         <ContentMediaPreview

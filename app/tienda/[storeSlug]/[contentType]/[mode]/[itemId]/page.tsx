@@ -29,6 +29,14 @@ export default async function TiendaContentModePage({ params }: TiendaContentMod
     redirect(`/tienda/${encodeURIComponent(storeSlug)}/pages/${encodeURIComponent(itemId)}/edit`);
   }
 
+  if ((contentType === 'category' || contentType === 'categories') && mode === 'view') {
+    redirect(`/tienda/${encodeURIComponent(storeSlug)}/categories/${encodeURIComponent(itemId)}`);
+  }
+
+  if ((contentType === 'category' || contentType === 'categories') && mode === 'edit') {
+    redirect(`/tienda/${encodeURIComponent(storeSlug)}/categories/${encodeURIComponent(itemId)}/edit`);
+  }
+
   redirect(
     `/dashboard/${encodeURIComponent(contentType)}/${encodeURIComponent(mode)}/${encodeURIComponent(itemId)}?store=${encodeURIComponent(storeSlug)}`
   );

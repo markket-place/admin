@@ -17,8 +17,10 @@ import {
 } from "@mantine/core";
 import { IconShoppingBag, IconMail, IconBuildingWarehouse } from '@tabler/icons-react';
 import StorePageHeader from "@/app/components/ui/store.page.header";
+import CategoryPill from "@/app/components/ui/category.pill";
 import { markketColors } from '@/markket/colors.config';
 import { summarizePrices } from '@/markket/helpers.prices';
+import type { Category } from '@/markket/category';
 import { cache } from 'react';
 import './product-list.css';
 import './product-page-effects.css';
@@ -80,6 +82,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     { sort: "createdAt:desc", filter: "" },
     slug
   );
+  const categoriesResponse = await strapiClient.getCategories(slug);
+  const categories = (categoriesResponse?.data || []) as Category[];
   const products = [...(productsResponse?.data || [])].sort((a, b) => {
     // Available products first; sold-out stay visible (scarcity signal) but sink down
     const aOut = summarizePrices(a as Product).allSoldOut || (a as Product).is_active === false ? 1 : 0;
@@ -103,6 +107,21 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         backgroundImage={page?.seo?.socialImage?.url || store?.seo?.socialImage?.url || store?.cover?.url}
         iconColor={markketColors.sections.shop.main}
       />
+
+      <Container  >
+        {categories.length > 0 && (
+          <Group gap="xs" mb="lg" wrap="wrap">
+            <CategoryPill href={`/${slug}/products`} label="All" active />
+            {categories.map((category) => (
+              <CategoryPill
+                key={category.documentId || category.slug}
+                href={`/${slug}/products/c/${category.slug}`}
+                label={category.name || category.slug}
+              />
+            ))}
+          </Group>
+        )}
+      </Container>
 
       {products.length > 0 && (
         <Group justify="flex-end" mb="sm">

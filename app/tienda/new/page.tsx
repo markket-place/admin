@@ -28,6 +28,7 @@ type CreateStoreForm = {
   title: string;
   slug: string;
   description: string;
+  categories: string;
 };
 
 const TITLE_MIN = 3;
@@ -35,6 +36,26 @@ const TITLE_MAX = 80;
 const SLUG_MIN = 5;
 const DESCRIPTION_MIN = 24;
 const DESCRIPTION_MAX = 280;
+const MAX_CATEGORIES = 20;
+const MAX_CATEGORY_LENGTH = 80;
+
+function parseCategoryNames(value: string) {
+  const seen = new Set<string>();
+  const names: string[] = [];
+
+  value
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .forEach((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      names.push(name);
+    });
+
+  return names;
+}
 
 function slugifyStoreTitle(title: string) {
   const base = title
@@ -82,6 +103,7 @@ export default function TiendaNewPage() {
       title: '',
       slug: '',
       description: '',
+      categories: '',
     },
     validate: {
       title: (value) => {
@@ -106,6 +128,16 @@ export default function TiendaNewPage() {
         }
         if (trimmed.length > DESCRIPTION_MAX) {
           return `Keep the description under ${DESCRIPTION_MAX} characters for clarity.`;
+        }
+        return null;
+      },
+      categories: (value) => {
+        const names = parseCategoryNames(value);
+        if (names.length > MAX_CATEGORIES) {
+          return `Use at most ${MAX_CATEGORIES} categories.`;
+        }
+        if (names.some((name) => name.length > MAX_CATEGORY_LENGTH)) {
+          return `Keep each category under ${MAX_CATEGORY_LENGTH} characters.`;
         }
         return null;
       },
@@ -147,34 +179,38 @@ export default function TiendaNewPage() {
     const description = values.description.trim();
     const slug = normalizeSlugInput(values.slug || slugifyStoreTitle(title));
     const metaDescription = description.replace(/\s+/g, ' ').slice(0, 160);
+    const categoryNames = parseCategoryNames(values.categories);
 
     try {
       const client = new markketClient();
       const response = await client.post('/api/tienda/stores', {
         body: {
-          title,
-          slug,
-          Description: description,
-          URLS: [],
-          SEO: {
-            metaTitle: title,
-            metaDescription,
-            metaKeywords: title,
+          data: {
+            title,
+            slug,
+            description,
+            urls: [],
+            seo: {
+              metaTitle: title,
+              metaDescription,
+              metaKeywords: title,
+            },
+            ...(categoryNames.length > 0 ? { categories: categoryNames } : {}),
           },
         },
       });
 
-      const created = response?.data;
+      const created = response?.store || response?.data;
       const createdId = created?.id || created?.documentId;
       const createdSlug =
         created?.slug ||
         created?.attributes?.slug ||
-        created?.data?.slug ||
-        created?.data?.attributes?.slug;
+        response?.data?.slug ||
+        response?.data?.attributes?.slug;
       const hasCreatedStore = Boolean(createdId || createdSlug);
 
       if (response?.__ok === false || (response?.__httpStatus && response.__httpStatus >= 400)) {
-        throw new Error(response?.details?.message || response?.error || `Could not create store (HTTP ${response?.__httpStatus || 'error'}).`);
+        throw new Error(response?.details?.message || response?.error || response?.message || `Could not create store (HTTP ${response?.__httpStatus || 'error'}).`);
       }
 
       if (!hasCreatedStore && response?.error) {
@@ -182,22 +218,28 @@ export default function TiendaNewPage() {
       }
 
       const nextSlug = createdSlug || slug;
+      const failedCategories = Array.isArray(response?.categories?.failed) ? response.categories.failed : [];
 
       console.info('store.create.success', {
         requestedSlug: slug,
         returnedSlug: createdSlug,
         documentId: created?.documentId,
         id: created?.id,
+        categories: response?.categories,
       });
 
-      fetchStores({ force: true }).catch((error) => {
+      await fetchStores({ force: true }).catch((error) => {
         console.warn('store.create.fetchStores.failed', error);
       });
 
       notifications.show({
         title: 'Launched!',
-        message: 'Continue by adding images and pages',
-        color: 'green',
+        message: failedCategories.length > 0
+          ? `Store created. Some categories could not be added: ${failedCategories.map((item: { name?: string }) => item?.name).filter(Boolean).join(', ')}`
+          : categoryNames.length > 0
+            ? `Store created with ${categoryNames.length} categor${categoryNames.length === 1 ? 'y' : 'ies'}.`
+            : 'Continue by adding images and pages',
+        color: failedCategories.length > 0 ? 'yellow' : 'green',
       });
 
       router.replace(`/tienda/${nextSlug}?created=1`);
@@ -308,6 +350,14 @@ export default function TiendaNewPage() {
                   maxLength={DESCRIPTION_MAX}
                   disabled={isSubmitting}
                   {...form.getInputProps('description')}
+                />
+
+                <TextInput
+                  label="Categories"
+                  placeholder="Ceramics, Home Goods, Gifts"
+                  description="Optional. Comma-separated — used to organize products, events, and articles."
+                  disabled={isSubmitting}
+                  {...form.getInputProps('categories')}
                 />
 
                 <Paper radius="md" p="md" bg="gray.0">

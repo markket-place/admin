@@ -11,6 +11,7 @@ import { useStore } from '../store.provider';
 import type { Event } from '@/markket/event.d';
 import { IconBrowser } from '@tabler/icons-react';
 import { richTextToHtml } from '@/markket/richtext.utils';
+import CategorySelect from '../categories/category.select';
 
 type EventLocationInput = {
   name: string;
@@ -34,6 +35,7 @@ type EventFormValues = {
   endDateInput: string;
   timezone: string;
   location: EventLocationInput;
+  categoryDocumentId: string | null;
 };
 
 type EventEditorFormProps = {
@@ -59,6 +61,7 @@ type EventEditorFormProps = {
     thumbnailDocumentId?: string;
     tagIds?: number[];
     slideDocumentIds?: number[];
+    categoryDocumentId?: string;
     initialSEO?: Record<string, unknown>;
   };
 };
@@ -335,6 +338,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
       ),
       timezone: initialTimezoneValue,
       location: firstLocation(initial?.locations),
+      categoryDocumentId: initial?.categoryDocumentId || null,
     },
     validate: {
       name: (value) => {
@@ -513,6 +517,12 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
     }
     if (initial?.slideDocumentIds && initial.slideDocumentIds.length > 0) {
       payload.Slides = initial.slideDocumentIds.map((id) => ({ id }));
+    }
+
+    if (form.values.categoryDocumentId) {
+      payload.category = { documentId: form.values.categoryDocumentId };
+    } else if (mode === 'edit' && initial?.categoryDocumentId) {
+      payload.category = null;
     }
 
     try {
@@ -760,6 +770,13 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
         format="html"
         minHeight={320}
         placeholder="Write event description..."
+      />
+
+      <CategorySelect
+        storeRef={storeRef}
+        value={form.values.categoryDocumentId}
+        onChange={(value) => form.setFieldValue('categoryDocumentId', value)}
+        disabled={isSubmitting}
       />
 
       <TextInput

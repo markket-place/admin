@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Group, Skeleton, Stack, Text, TextInput, ThemeIcon } from '@mantine/core';
-import { IconChevronRight, IconFileText, IconNews, IconPhoto, IconShoppingCart, IconCalendarEvent, IconMusic, IconExternalLink, IconEye, IconEyeOff, IconSearch } from '@tabler/icons-react';
+import { IconChevronRight, IconFileText, IconNews, IconPhoto, IconShoppingCart, IconCalendarEvent, IconMusic, IconExternalLink, IconEye, IconEyeOff, IconSearch, IconTag } from '@tabler/icons-react';
 import { appendEmbedParamsToHref } from '@/app/utils/embed.query';
 
-type NavIcon = 'article' | 'page' | 'store' | 'product' | 'event' | 'album';
+type NavIcon = 'article' | 'page' | 'store' | 'product' | 'event' | 'album' | 'category';
 
 type NavTableItem = {
   key: string;
@@ -35,6 +35,7 @@ function getIcon(icon?: NavIcon) {
   if (icon === 'product') return <IconShoppingCart size={14} />;
   if (icon === 'event') return <IconCalendarEvent size={14} />;
   if (icon === 'album') return <IconMusic size={14} />;
+  if (icon === 'category') return <IconTag size={14} />;
   return <IconPhoto size={14} />;
 }
 
