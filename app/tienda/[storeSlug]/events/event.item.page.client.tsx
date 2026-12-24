@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, Divider, Paper, Stack, Text } from '@mantine/core';
+import { Badge, Button, Divider, Group, Paper, Stack, Text } from '@mantine/core';
 import TiendaItemSkeleton from '@/app/components/ui/tienda.item.skeleton';
 import { IconExternalLink, } from '@tabler/icons-react';
 import SmartBackButton from '@/app/components/ui/smart.back.button';
 import TiendaDetailShell from '@/app/components/ui/tienda.detail.shell';
+import CategoryBadge from '../categories/category.badge';
 import EventItemActions from './event.item.actions';
 import EventDetailTabs from './event.detail.tabs';
 import { findEvent } from './events.find';
@@ -170,6 +171,9 @@ export default function TiendaEventItemPageClient({ storeSlug, itemId }: TiendaE
     >
       <EventDetailTabs storeRef={storeRef} eventDocumentId={itemDocumentId} eventNumericId={event.id}>
         <Stack gap="md">
+          <Group gap="xs" wrap="wrap">
+            <CategoryBadge category={event.category} />
+          </Group>
           <Text c="dimmed">{event.seo?.metaDescription || 'No summary yet.'}</Text>
 
           <Paper withBorder p="lg" radius="md" bg="var(--mantine-color-gray-0)">

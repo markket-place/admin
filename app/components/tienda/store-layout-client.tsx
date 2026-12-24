@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, Container, Group, Paper, ScrollArea, Skeleton, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconLock, IconHome, IconNews, IconShoppingCart, IconCalendarEvent, IconUsers, IconSettings } from '@tabler/icons-react';
@@ -88,13 +88,14 @@ export default function StoreLayoutClient({ children, store }: StoreLayoutClient
   const pathname = usePathname();
   const { confirmed, isLoading, stores, fetchStores } = useAuth();
   const [ownershipResolved, setOwnershipResolved] = useState(false);
+  const ownershipAttemptRef = useRef<string>('');
 
   const isConfirmed = confirmed();
   const isAuthorized = useMemo(() => {
     return stores.some((candidate) => candidate.slug === store.slug || candidate.documentId === store.documentId);
   }, [stores, store.documentId, store.slug]);
 
-  const ownershipLoading = false;
+  const ownershipLoading = isConfirmed && !ownershipResolved && !isAuthorized;
   const shouldShowUnauthorized = isConfirmed && ownershipResolved && stores.length > 0 && !isAuthorized;
 
   useEffect(() => {
@@ -102,6 +103,7 @@ export default function StoreLayoutClient({ children, store }: StoreLayoutClient
 
     if (!isConfirmed) {
       setOwnershipResolved(false);
+      ownershipAttemptRef.current = '';
       return () => {
         active = false;
       };
@@ -113,12 +115,22 @@ export default function StoreLayoutClient({ children, store }: StoreLayoutClient
       };
     }
 
-    const resolveOwnership = async () => {
-      if (stores.length > 0) {
-        if (active) setOwnershipResolved(true);
-        return;
-      }
+    if (isAuthorized) {
+      setOwnershipResolved(true);
+      return () => {
+        active = false;
+      };
+    }
 
+    const storeKey = String(store.documentId || store.slug || '');
+    if (ownershipAttemptRef.current === storeKey) {
+      return () => {
+        active = false;
+      };
+    }
+    ownershipAttemptRef.current = storeKey;
+
+    const resolveOwnership = async () => {
       try {
         await fetchStores({ force: true });
       } finally {
@@ -131,7 +143,7 @@ export default function StoreLayoutClient({ children, store }: StoreLayoutClient
     return () => {
       active = false;
     };
-  }, [fetchStores, isConfirmed, isLoading, stores.length]);
+  }, [fetchStores, isAuthorized, isConfirmed, isLoading, store.documentId, store.slug]);
 
   useEffect(() => {
     if (isLoading) return;

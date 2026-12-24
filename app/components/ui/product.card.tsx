@@ -10,7 +10,7 @@ function createPicsumImageUrl(seed: string, width: number, height: number) {
   return `https://picsum.photos/seed/${safeSeed}/${width}/${height}?grayscale&blur=1`;
 }
 
-export default function ProductCard({ product, slug }: { product: Product; slug: string }) {
+export default function ProductCard({ product, slug, category_slug }: { product: Product; slug: string, category_slug?: string }) {
   const contentImage = extractRichTextImageUrl(product.description);
   const imageUrl = product.thumbnail?.url || product?.seo?.socialImage?.url || product.slides?.[0]?.formats?.medium?.url;
 
@@ -29,8 +29,10 @@ export default function ProductCard({ product, slug }: { product: Product; slug:
   const variantCount = summary.visible.length;
   const options = variantPreview(summary);
 
+  const href = category_slug ? `/store/${slug}/products/c/${category_slug}/${product.slug}` : `/store/${slug}/products/${product.slug}`;
+
   return (
-    <Link href={`/store/${slug}/products/${product.slug}`} style={{ textDecoration: 'none', display: 'block', height: '100%' }}>
+    <Link href={href} style={{ textDecoration: 'none', display: 'block', height: '100%' }}>
       <div className="group relative flex h-full flex-col bg-white transition-all duration-200 cursor-pointer overflow-hidden" style={{ borderRadius: 20, boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)', border: `1px solid ${markketColors.neutral.lightGray}` }}>
         <div className="aspect-[16/9] overflow-hidden bg-gray-50">
           {contentImage || imageUrl ? (

@@ -67,10 +67,9 @@ export default async function BlogPostPageContainer({
 }: BlogPageProps) {
   const { article_slug, slug } = await params;
 
-  const [postResponse, storeResponse, postsResponse] = await Promise.all([
+  const [postResponse, storeResponse] = await Promise.all([
     getPost(article_slug, slug),
     strapiClient.getStore(slug),
-    strapiClient.getPosts({ page: 1, pageSize: 12 }, { sort: 'publishedAt:desc' }, slug),
   ]);
 
   const post = postResponse?.data?.[0] as Article | undefined;
@@ -80,18 +79,12 @@ export default async function BlogPostPageContainer({
     notFound();
   }
 
-  // Prefer shared tags, then newest published articles
-  const postTags = new Set((post.tags || []).map((t) => t.label));
-  const publishedPosts = ((postsResponse?.data || []) as Article[])
-    .filter((item) => item.slug !== article_slug && isPublished(item));
-  const relatedPosts = publishedPosts
-    .map((item) => ({
-      item,
-      sharedTags: (item.tags || []).filter((t) => postTags.has(t.label)).length,
-    }))
-    .sort((a, b) => b.sharedTags - a.sharedTags)
-    .slice(0, 3)
-    .map(({ item }) => item);
+  const relatedResponse = post.documentId
+    ? await strapiClient.getRelated<Article>('articles', post.documentId, { limit: 6 })
+    : { data: [] };
+  const relatedPosts = (relatedResponse?.data || [])
+    .filter((item) => item.slug !== article_slug && isPublished(item))
+    .slice(0, 3);
 
   const publishedDate = post.publishedAt ? new Date(post.publishedAt) : null;
   const publishedDateLabel = publishedDate && !Number.isNaN(publishedDate.getTime())
@@ -198,7 +191,7 @@ export default async function BlogPostPageContainer({
           slug={slug}
           store={store}
           currentSection="blog"
-          items={publishedPosts.slice(0, 4).map((item) => ({
+          items={relatedPosts.slice(0, 4).map((item) => ({
             href: `/${slug}/blog/${item.slug}`,
             label: item.title || item.slug,
           }))}

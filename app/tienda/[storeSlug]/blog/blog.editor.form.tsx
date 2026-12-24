@@ -11,6 +11,7 @@ import ContentEditor from '@/app/components/ui/form.input.tiptap';
 import { useStore } from '../store.provider';
 import type { RichTextValue } from '@/markket/richtext';
 import { isValidTiendaSlug, readTiendaAuthToken, slugifyTiendaValue } from '@/markket/helpers.tienda';
+import CategorySelect from '../categories/category.select';
 
 type BlogEditorFormProps = {
   storeSlug: string;
@@ -26,6 +27,7 @@ type BlogEditorFormProps = {
     seoSocialImageDocumentId?: string;
     coverDocumentId?: string;
     tagIds?: number[];
+    categoryDocumentId?: string;
     initialSEO?: Record<string, unknown>;
   };
 };
@@ -36,6 +38,7 @@ type BlogFormValues = {
   content: RichTextValue;
   seoTitle: string;
   seoDescription: string;
+  categoryDocumentId: string | null;
 };
 
 export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initial }: BlogEditorFormProps) {
@@ -50,6 +53,7 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
       content: initial?.content ?? '',
       seoTitle: initial?.seoTitle || '',
       seoDescription: initial?.seoDescription || '',
+      categoryDocumentId: initial?.categoryDocumentId || null,
     },
     validate: {
       title: (value) => (value.trim() ? null : 'Title is required.'),
@@ -83,6 +87,7 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
       form.values.slug !== savedSnapshotRef.current.slug ||
       form.values.seoTitle !== savedSnapshotRef.current.seoTitle ||
       form.values.seoDescription !== savedSnapshotRef.current.seoDescription ||
+      form.values.categoryDocumentId !== savedSnapshotRef.current.categoryDocumentId ||
       JSON.stringify(form.values.content) !== JSON.stringify(savedSnapshotRef.current.content);
     setIsDirty(isDifferent);
   }, [
@@ -90,6 +95,7 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
     form.values.slug,
     form.values.seoTitle,
     form.values.seoDescription,
+    form.values.categoryDocumentId,
     form.values.content,
   ]);
 
@@ -152,6 +158,12 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
 
     if (initial?.tagIds && initial.tagIds.length > 0) {
       payload.tags = initial.tagIds.map((id) => ({ id }));
+    }
+
+    if (form.values.categoryDocumentId) {
+      payload.category = { documentId: form.values.categoryDocumentId };
+    } else if (mode === 'edit' && initial?.categoryDocumentId) {
+      payload.category = null;
     }
 
     try {
@@ -258,6 +270,12 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
         format="blocks"
         minHeight={400}
         placeholder="Write your article content..."
+      />
+      <CategorySelect
+        storeRef={storeRef}
+        value={form.values.categoryDocumentId}
+        onChange={(value) => form.setFieldValue('categoryDocumentId', value)}
+        disabled={isSubmitting}
       />
       <TextInput
         label="SEO Title"

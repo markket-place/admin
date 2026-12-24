@@ -27,23 +27,31 @@
 
 - [ ] storefront: color schemes that can toggle store
 - [ ] tienda: color scheme toggle
-- [ ] tienda: ui: product, article, page category
 - [ ] tienda: edit rich text bugs
-- [ ] tienda: ui: read from stripe api
-- [ ] tienda: edit order status, shipping info
+- [ ] tienda: ui: read from markket:stripe api
 - [ ] tienda: display product orders next to product preview page
 - [ ] tienda: text editor review, upgrade, swap
 - [ ] tienda: image upload review, upgrade, swap
-- [ ] storefront: pagination
-- [ ] storefront: in /receipt, order info, display inbox messages
-- [ ] storefront: in /receipt, order info, post inbox message
-- [ ] storefront: in /receipt, order info, delete(archive) inbox message
+- [ ] storefront: display events|articles with categories
+
+### 0.14.0
+
+- [x] tienda/onboarding: create store form adds categories, comma, separated
+- [ ] tienda: new design with colors
+- [ ] tienda: image modal canvas UI
+- [x] tienda: add categories to products, events, article, page
+- [x] tienda: in manage screen, link to manage categories, edit category page
+- [ ] storefront: use /related endpoints in products, events, articles
+- [ ] tienda: edit order status, shipping info
 - [ ] storefront: display /products using categories
+- [x] storefront: display / product sections using categories
 - [ ] storefront: display /products/c/:category page
 - [ ] storefront: display /products/c/:category/:product_slug page
-- [ ] tienda: new design with colors
-- [ ] tienda: create store form adds categories, comma, separated
-- [ ] tienda: image modal canvas UI
+- [ ] storefront: pagination in products / events
+- [x] storefront: in /receipt, order info, display inbox messages
+- [x] storefront: in /receipt, order info, post inbox message
+- [x] storefront: in /receipt, order info, delete(archive) inbox message
+- [x] tienda: bug, when creating store unauthorized screen flashes before displaying new thing
 
 ### 0.13.0
 

@@ -105,6 +105,7 @@ export default function TiendaProductEditPageClient({ storeSlug, itemId }: Tiend
           thumbnailDocumentId: product.thumbnail?.documentId,
           tagIds: product.tag?.map((t) => t.id).filter(Boolean) ?? [],
           slideDocumentIds: product.slides?.map((s) => s.id).filter(Boolean) ?? [],
+          categoryDocumentId: product.category?.documentId,
           initialSEO: product.seo as Record<string, unknown> | undefined,
         }}
       />

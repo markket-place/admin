@@ -124,10 +124,7 @@ export async function generateMetadata({ params }: EventsPageProps): Promise<Met
 
 export default async function StoreEventPage({ params }: EventsPageProps) {
   const { slug, event_slug } = await params;
-  const [storeResponse, eventsListResponse] = await Promise.all([
-    strapiClient.getStore(slug),
-    strapiClient.getEvents(slug),
-  ]);
+  const storeResponse = await strapiClient.getStore(slug);
   const store = storeResponse?.data?.[0] as Store;
 
   if (!store) {
@@ -147,9 +144,11 @@ export default async function StoreEventPage({ params }: EventsPageProps) {
   const excerpt = event?.seo?.metaDescription || toExcerpt(event?.description, 220);
   const locationDetails = getLocationParts(event);
 
-  const relatedEvents = ((eventsListResponse?.data || []) as Event[])
-    .filter((item) => item.slug !== event_slug && new Date(item.startDate) >= new Date())
-    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
+  const relatedResponse = event.documentId
+    ? await strapiClient.getRelated<Event>('events', event.documentId, { limit: 6 })
+    : { data: [] };
+  const relatedEvents = (relatedResponse?.data || [])
+    .filter((item) => item.slug !== event_slug)
     .slice(0, 3)
     .map((item) => ({
       href: `/${slug}/events/${item.slug}`,

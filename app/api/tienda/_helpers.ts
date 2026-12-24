@@ -10,12 +10,13 @@ const AUTO_PUBLISH_CONTENT_TYPES = new Set<string>(['article', 'page', 'product'
 const DEFAULT_STORE_POPULATE = ['logo', 'seo', 'seo.socialImage', 'favicon', 'urls', 'cover', 'slides'];
 
 const DEFAULT_CONTENT_POPULATE: Record<string, string[]> = {
-  article: ['seo', 'seo.socialImage', 'tags', 'cover', 'store', 'store.logo'],
+  article: ['seo', 'seo.socialImage', 'tags', 'cover', 'store', 'store.logo', 'category'],
   page: ['seo', 'seo.socialImage', 'store', 'store.logo', 'albums', 'albums.cover', 'albums.seo', 'albums.tracks'],
-  product: ['seo', 'seo.socialImage', 'thumbnail', 'slides', 'prices', 'stores', 'stores.logo', 'extras'],
-  event: ['seo', 'seo.socialImage', 'tag', 'thumbnail', 'slides', 'stores', 'stores.logo', 'locations'],
+  product: ['seo', 'seo.socialImage', 'thumbnail', 'slides', 'prices', 'stores', 'stores.logo', 'extras', 'category'],
+  event: ['seo', 'seo.socialImage', 'tag', 'thumbnail', 'slides', 'stores', 'stores.logo', 'locations', 'category'],
   album: ['seo', 'cover', 'tracks', 'tracks.seo', 'tracks.media', 'store', 'store.logo'],
   track: ['seo', 'media', 'urls', 'store', 'store.logo'],
+  category: ['seo', 'stores'],
 };
 
 const SEO_TEXT_DB_MAX = 255;

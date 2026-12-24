@@ -106,6 +106,7 @@ export default function TiendaEventEditPageClient({ storeSlug, itemId }: TiendaE
           thumbnailDocumentId: event.thumbnail?.documentId,
           tagIds: event.tag?.map((t) => t.id).filter(Boolean) ?? [],
           slideDocumentIds: event.slides?.map((s) => s.id).filter(Boolean) ?? [],
+          categoryDocumentId: event.category?.documentId,
           initialSEO: event.seo as Record<string, unknown> | undefined,
           startDate: event.startDate,
           endDate: event.endDate,

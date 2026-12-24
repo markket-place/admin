@@ -37,20 +37,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function AboutPage({ params }: PageProps) {
   const { page_slug, slug } = await params;
-  const [response, storeResponse, relatedPagesResponse] = await Promise.all([
+  const [response, storeResponse] = await Promise.all([
     strapiClient.getPage(page_slug, slug),
     strapiClient.getStore(slug),
-    strapiClient.getPages(slug),
   ]);
   const page = response?.data?.[0];
   const store = storeResponse?.data?.[0];
-  const relatedPages = (relatedPagesResponse?.data || []) as Page[];
   const systemPages = ['home', 'about', 'blog', 'products', 'events', 'newsletter', 'search'];
-  const otherPages = relatedPages.filter((p) => p.slug !== page_slug && !systemPages.includes(p.slug || ''));
 
   if (!page) {
     notFound();
   }
+
+  const relatedResponse = page.documentId
+    ? await strapiClient.getRelated<Page>('pages', page.documentId, { limit: 6 })
+    : { data: [] };
+  const otherPages = (relatedResponse?.data || [])
+    .filter((p) => p.slug !== page_slug && !systemPages.includes(p.slug || ''));
 
   return (
     <Container size="md">

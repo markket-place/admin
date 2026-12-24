@@ -34,7 +34,7 @@ export default function RelatedProducts({ slug, products }: RelatedProductsProps
                 letterSpacing: '-0.02em',
               }}
             >
-              Other products
+              Related products
             </Title>
           </Stack>
           <Link

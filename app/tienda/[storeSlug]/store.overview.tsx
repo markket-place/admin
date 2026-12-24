@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Paper, Stack, Title, Text, Group, Button, Badge, SimpleGrid, ThemeIcon, Box, Tabs, ActionIcon, Tooltip, Menu } from '@mantine/core';
-import { IconEdit, IconNews, IconFileText, IconShoppingCart, IconCalendarEvent, IconPlus, IconExternalLink, IconSparkles, IconPhoto, IconWorld, IconWorldOff, IconUsers, IconCreditCard, IconMessageCircle, IconArrowUpRight, IconDots, IconPackage, IconPalette } from '@tabler/icons-react';
+import { IconEdit, IconNews, IconFileText, IconShoppingCart, IconCalendarEvent, IconPlus, IconExternalLink, IconSparkles, IconPhoto, IconWorld, IconWorldOff, IconUsers, IconCreditCard, IconMessageCircle, IconArrowUpRight, IconDots, IconPackage, IconPalette, IconTag } from '@tabler/icons-react';
 import StripeConnectBlock from '@/app/components/dashboard/stripe.view';
 import Link from 'next/link';
 import { useAuth } from '@/app/providers/auth.provider';
@@ -891,6 +891,9 @@ export default function StoreOverview({
                 </Menu.Item>
                 <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/snapshot`)}>
                   Media snapshot
+                </Menu.Item>
+                <Menu.Item leftSection={<IconTag size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/categories`)}>
+                  Categories
                 </Menu.Item>
                 <Menu.Divider />
                 <Menu.Label>Team &amp; visibility</Menu.Label>
