@@ -11,6 +11,7 @@ function createPicsumImageUrl(seed: string, width: number, height: number) {
 }
 
 export default function ProductCard({ product, slug, category_slug }: { product: Product; slug: string, category_slug?: string }) {
+  console.log({ meta: product.ui_options, prices: JSON.stringify(product.prices) })
   const contentImage = extractRichTextImageUrl(product.description);
   const imageUrl = product.thumbnail?.url || product?.seo?.socialImage?.url || product.slides?.[0]?.formats?.medium?.url;
 

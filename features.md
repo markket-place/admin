@@ -45,6 +45,18 @@
 - [ ] storefront: display /products/c/:category page
 - [ ] storefront: display /products/c/:category/:product_slug page
 - [ ] storefront: pagination in products / events
+- [ ] tienda: better alt text for image editor (open router?)
+- [ ] tienda: validation errors are not reflected on forms, seen in JSON logs
+- [ ] storefront: category pages show articles as well
+- [ ] storefront: don't display links to empty cats in /home
+- [ ] tienda: display content in other formats, /slug/article.pdf|.md.txt|.qr (interop)
+- [ ] tienda: product coming soon
+- [ ] storefront: shwow price description
+- [ ] api: debug: issues with timezone
+
+### v0.15.1
+
+- [x] storefront: product.ui_options?: { [string]: string | number };
 
 ### 0.14.0
 
