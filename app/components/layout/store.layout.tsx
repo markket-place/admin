@@ -1,6 +1,6 @@
 'use client';
 
-import { AppShell, Burger, Container, Group, Button, Text, Stack, Divider, Box, Paper, Anchor, Indicator, ActionIcon } from "@mantine/core";
+import { AppShell, Burger, Container, Group, Button, Text, Stack, Divider, Box, Indicator, ActionIcon } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
 import { useDisclosure } from '@mantine/hooks';
@@ -13,6 +13,7 @@ import AccountButton from '@/app/components/ui/account.button';
 import { ORDER_CART_EVENT, orderStorageKey } from '@/markket/api.orders';
 import { IconShoppingCart } from '@tabler/icons-react';
 import StoreSearchInput from '@/app/components/ui/store.search.input';
+import { StoreTabs } from '@/app/components/ui/store.tabs';
 import './store-navbar.css';
 
 export type StoreLayoutContextValue = {
@@ -158,8 +159,6 @@ export function ClientLayout({
 
   const storeInitial = (store?.title || store?.seo?.metaTitle || store?.slug || 'S').charAt(0).toUpperCase();
   const logoUrl = store?.logo?.url;
-  const storeSlug = store?.slug || '';
-  const contactEmail = storeSlug ? `${storeSlug}@markket.place` : '';
   const hasProducts = visibility ? visibility.content_summary.products_count > 0 : true;
   const hasBlog = visibility ? visibility.content_summary.articles_count > 0 : true;
   const hasEvents = visibility ? visibility.content_summary.events_count > 0 : true;
@@ -349,42 +348,47 @@ export function ClientLayout({
         {children}
         {!embedded && (
           <Container size="lg" mt="xl" mb="xl">
-            <Paper
-              radius="xl"
-              p="lg"
-              style={{
-                background: 'linear-gradient(135deg, rgba(250,250,250,0.96) 0%, rgba(245,245,245,0.92) 100%)',
-                border: `1px solid ${markketColors.neutral.lightGray}`,
-                boxShadow: '0 12px 30px rgba(0, 0, 0, 0.06)',
-              }}
-            >
+              <Box component="footer" className="storefront-footer">
               <Group justify="space-between" align="center" gap="md" wrap="wrap">
                 <Box>
-                  <Text size="sm" c="dimmed">
-                    {"(◕‿◕✿)"}
+                    <Text className="store-footer-eyebrow">Storefront</Text>
+                    <Text fw={700} size="lg" mt={4} c={markketColors.neutral.charcoal}>
+                      {store?.title || store?.seo?.metaTitle}
                   </Text>
-                  {contactEmail ? (
-                    <Anchor
-                      href={`mailto:${contactEmail}`}
-                      size="sm"
-                      c="dimmed"
-                      style={{ textDecoration: 'none' }}
+                  </Box>
+                  <Box component="nav" className="store-footer-navigation" aria-label="Store pages">
+                    <Link
+                      href={`/${store?.slug}`}
+                      className="store-footer-navigation__link"
+                      aria-current={pathname === `/${store?.slug}` ? 'page' : undefined}
                     >
-                      Contact: {contactEmail}
-                    </Anchor>
-                  ) : null}
-                </Box>
-                <Anchor component={Link} href="/" underline="never">
-                  <Button
-                    variant="light"
-                    color="gray"
-                    radius="xl"
-                  >
-                    markkët
-                  </Button>
-                </Anchor>
+                      Home
+                    </Link>
+                    {headerNavLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className="store-footer-navigation__link"
+                        aria-current={pathname === link.href ? 'page' : undefined}
+                    >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </Box>
               </Group>
-            </Paper>
+
+                {store?.urls?.length > 0 && (
+                  <Box mt="xl">
+                    <StoreTabs urls={store.urls} basePath={`/${store.slug}`} storeTitle={store.title} />
+                  </Box>
+                )}
+
+                <Divider my="lg" color={markketColors.neutral.gray} />
+                <Group justify="space-between" align="center" gap="sm" wrap="wrap">
+                  <Text size="xs" c="dimmed">A storefront by</Text>
+                  <Link href="/" className="store-footer-brand-link">Markkët</Link>
+                </Group>
+              </Box>
           </Container>
         )}
       </AppShell.Main>

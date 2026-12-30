@@ -7,7 +7,6 @@ import { generateSEOMetadata } from '@/markket/metadata';
 import { Page, Album } from "@/markket";
 import { Metadata } from "next";
 import Albums from '@/app/components/ui/albums.grid';
-import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import StorePageHeader from '@/app/components/ui/store.page.header';
 import PageCard from '@/app/components/ui/page.card';
 import { IconArrowLeft, IconNotebook } from '@tabler/icons-react';
@@ -76,6 +75,7 @@ export default async function AboutPage({ params }: PageProps) {
 
         <StorePageHeader
           icon={<IconNotebook size={48} />}
+          eyebrow="About"
           title={page.title || 'Page'}
           description={page?.seo?.metaDescription || store?.seo?.metaDescription}
           page={page}
@@ -136,15 +136,6 @@ export default async function AboutPage({ params }: PageProps) {
           </Stack>
         )}
 
-        <StoreCrosslinks
-          slug={slug}
-          store={store}
-          currentSection="about"
-          items={otherPages.map((p) => ({
-            href: `/${slug}/about/${p.slug}`,
-            label: p.title || p.slug,
-          }))}
-        />
       </Stack>
     </Container>
   );

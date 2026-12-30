@@ -7,9 +7,8 @@ import { Article } from '@/markket/article';
 import { markketColors } from '@/markket/colors.config';
 import { extractRichTextImageUrl, richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
 
-function createPicsumImageUrl(seed: string, width: number, height: number) {
-  const safeSeed = encodeURIComponent(seed || 'markket');
-  return `https://picsum.photos/seed/${safeSeed}/${width}/${height}?grayscale&blur=1`;
+function getMonogram(value?: string) {
+  return value?.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'M';
 }
 
 function getReadingMinutes(content?: Article['content']): number {
@@ -37,11 +36,6 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
   const storeTitle = (post as Article & { store?: { title?: string } })?.store?.title;
   const contentImage = extractRichTextImageUrl(post?.content);
   const coverUrl = post?.cover?.formats?.medium?.url || post?.cover?.formats?.small?.url || post?.cover?.url || post.seo?.socialImage?.formats?.small?.url;
-  const fallbackCoverUrl = createPicsumImageUrl(
-    [post.title, post.slug, post.documentId, storeTitle].filter(Boolean).join('-') || post.id?.toString() || 'docs-post',
-    800,
-    520,
-  );
   const excerpt = post?.seo?.metaDescription
     || stripMarkdown(richTextToPlainText(post?.content))
     || '';
@@ -84,25 +78,25 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
               alt={post?.title}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s ease' }}
               loading={imageLoading}
+              decoding="async"
             />
           ) : (
             <Box
               style={{
                 height: '100%',
-                background: `url(${fallbackCoverUrl}) center/cover no-repeat`,
+                background: markketColors.sections.blog.light,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                position: 'relative',
               }}
             >
-              <Box
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: markketColors.gradients.overlay,
-                }}
-              />
+              <Text
+                aria-hidden="true"
+                fw={800}
+                style={{ color: markketColors.sections.blog.main, fontSize: 'clamp(4rem, 10vw, 7rem)', letterSpacing: '-0.08em' }}
+              >
+                {getMonogram(post?.title)}
+              </Text>
             </Box>
           )}
         </CardSection>
@@ -115,7 +109,7 @@ export function BlogPostCard({ post, prefix, showStore, imageLoading = 'lazy' }:
               size="xs"
               style={{ background: markketColors.sections.blog.light, color: markketColors.sections.blog.main }}
             >
-              Blog
+              Article
             </Badge>
             {showStore && storeTitle && (
               <Text size="xs" c="dimmed" lineClamp={1}>{storeTitle}</Text>

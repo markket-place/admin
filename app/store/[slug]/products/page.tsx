@@ -122,6 +122,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     <Container size="lg" py="xl">
       <StorePageHeader
         icon={<IconShoppingBag size={48} />}
+        eyebrow="Catalog"
         title={title}
         description={description}
         page={page}

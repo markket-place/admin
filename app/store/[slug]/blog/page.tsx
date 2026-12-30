@@ -15,9 +15,8 @@ import { cache, } from 'react';
 import Link from 'next/link';
 import { extractRichTextImageUrl, richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
 
-function createPicsumImageUrl(seed: string, width: number, height: number) {
-  const safeSeed = encodeURIComponent(seed || 'markket');
-  return `https://picsum.photos/seed/${safeSeed}/${width}/${height}?grayscale&blur=1`;
+function getMonogram(value?: string) {
+  return value?.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'M';
 }
 
 const getStoreCached = cache((slug: string) => strapiClient.getStore(slug));
@@ -43,7 +42,7 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
     },
     type: 'website',
     defaultTitle: 'Blog',
-    defaultDescription: 'Discover our latest stories, insights, and updates.',
+    defaultDescription: 'Read recent articles and updates.',
     keywords: ['blog', 'articles', 'stories', 'news', 'insights'],
   });
 };
@@ -75,22 +74,18 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
     || featuredPost?.cover?.formats?.medium?.url
     || featuredPost?.cover?.url
     || featuredPost?.seo?.socialImage?.url;
-  const featuredFallbackImage = createPicsumImageUrl(
-    [featuredPost?.title, featuredPost?.slug, slug].filter(Boolean).join('-') || featuredPost?.id?.toString() || 'featured-post',
-    1200,
-    800,
-  );
   const featuredExcerpt = featuredPost
     ? (featuredPost?.seo?.metaDescription || stripMarkdown(richTextToPlainText(featuredPost?.content)) || '').slice(0, 240)
     : '';
 
-  const description = page?.seo?.metaDescription || `Blog posts for ${store?.title || store?.seo?.metaTitle}`;
+  const description = page?.seo?.metaDescription || `News, expertise, and updates from ${store.title}.`;
 
   return (
     <Container size="lg" py="xl">
       <Stack gap="xl">
         <StorePageHeader
           icon={<IconArticle size={48} />}
+          eyebrow="Updates"
           title={page?.title || `${store?.title} Blog`}
           description={description}
           page={page}
@@ -101,24 +96,10 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
         {posts.length > 0 && (
           <Group justify="flex-end">
             <Badge size="md" radius="xl" variant="light" style={{ background: markketColors.sections.blog.light, color: markketColors.sections.blog.main }}>
-              {posts.length} {posts.length === 1 ? 'post' : 'posts'}
+              {posts.length} {posts.length === 1 ? 'article' : 'articles'}
             </Badge>
           </Group>
         )}
-
-        <Group gap="xs" align="center">
-          <Badge
-            size="sm"
-            radius="xl"
-            variant="light"
-            style={{ background: `${markketColors.sections.blog.main}14`, color: markketColors.sections.blog.main }}
-          >
-            From {store.title}
-          </Badge>
-          <Text size="sm" c="dimmed">
-            Store stories, updates, and featured posts.
-          </Text>
-        </Group>
 
         {posts.length > 0 ? (
           <Stack gap="xl">
@@ -134,8 +115,8 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
               >
                 <SimpleGrid cols={{ base: 1, md: 2 }} spacing={0}>
                   <Stack gap="md" p={{ base: 'md', md: 'xl' }} justify="center">
-                    <Badge size="sm" radius="xl" variant="light" style={{ width: 'fit-content', background: markketColors.sections.blog.light, color: markketColors.sections.blog.main }}>
-                      Featured Story
+                    <Badge size="sm" radius="sm" variant="light" style={{ width: 'fit-content', background: markketColors.sections.blog.light, color: markketColors.sections.blog.main }}>
+                      Featured article
                     </Badge>
                     <Text size="xs" fw={600} c="dimmed">
                       {store.title}
@@ -157,27 +138,38 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
                         textDecoration: 'none',
                       }}
                     >
-                      Read feature →
+                      Read article →
                     </Link>
                   </Stack>
                   <Box
                     style={{
                       minHeight: 220,
                       order: -1,
-                      background: featuredContentImage || featuredImage
-                        ? `url(${featuredContentImage || featuredImage}) center/cover no-repeat`
-                        : `url(${featuredFallbackImage}) center/cover no-repeat`,
-                      position: 'relative',
+                      overflow: 'hidden',
+                      background: markketColors.sections.blog.light,
                     }}
                   >
-                    {!featuredContentImage && !featuredImage && (
+                    {featuredContentImage || featuredImage ? (
+                      <img
+                        src={featuredContentImage || featuredImage}
+                        alt={featuredPost.title || ''}
+                        loading="eager"
+                        decoding="async"
+                        style={{ display: 'block', width: '100%', height: '100%', minHeight: 220, objectFit: 'cover' }}
+                      />
+                    ) : (
                       <Box
                         style={{
-                          position: 'absolute',
-                          inset: 0,
-                          background: markketColors.gradients.overlay,
+                          display: 'grid',
+                          minHeight: 220,
+                          placeItems: 'center',
+                          color: markketColors.sections.blog.main,
                         }}
-                      />
+                      >
+                        <Text aria-hidden="true" fw={800} style={{ fontSize: 'clamp(5rem, 12vw, 9rem)', letterSpacing: '-0.08em' }}>
+                          {getMonogram(featuredPost.title)}
+                        </Text>
+                      </Box>
                     )}
                   </Box>
                 </SimpleGrid>
@@ -207,10 +199,7 @@ export default async function StoreBlogPage({ params }: BlogPageProps) {
               style={{ borderColor: `${markketColors.sections.blog.main}33`, background: '#fff' }}
             >
               <Text size="lg" fw={600} style={{ color: markketColors.neutral.charcoal }}>
-                No stories published yet.
-              </Text>
-              <Text c="dimmed" mt={6}>
-                New articles and updates will appear here as soon as they go live.
+                No articles are available right now.
               </Text>
             </Paper>
         )}

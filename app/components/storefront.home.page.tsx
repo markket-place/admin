@@ -1,23 +1,24 @@
 import Link from 'next/link';
-import { Container, Title, Text, Stack, Paper, Box, Overlay, Group, Badge, SimpleGrid } from "@mantine/core";
+import { Container, Title, Text, Stack, Paper, Box, Group, Badge, SimpleGrid } from "@mantine/core";
 import { IconArrowRight, } from '@tabler/icons-react';
 import StoreLinkButton from '@/app/components/ui/store.link.button';
 import PageContent from '@/app/components/ui/page.content';
-import { StoreTabs } from '@/app/components/ui/store.tabs';
-import { StoreSectionLinks } from '@/app/components/ui/store.section.links';
 import RichTextContent from '@/app/components/ui/richtext.content';
 import Albums from '@/app/components/ui/albums.grid';
-import StoreSlidesGallery from '@/app/components/ui/store.slides.gallery';
 import ProductCard from '@/app/components/ui/product.card';
 import { Album } from '@/markket/album';
 import { markketColors } from '@/markket/colors.config';
 import { type Store, type Page, type Product } from '@/markket';
-import { richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
+import type { Article } from '@/markket/article';
+import type { Event } from '@/markket/event';
+import { extractRichTextImageUrl, richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
 import { summarizePrices } from '@/markket/helpers.prices';
 
-// --- STUBS & UTILITIES FOR ABSTRACTED DATA ---
-// (Adjust these imports or values if they are defined elsewhere in your project)
-const storefrontFallbackImage = "";
+type StorefrontImage = {
+  src: string;
+  alt: string;
+  key: string | number;
+};
 
 function compact(value?: string | null, max = 96) {
   if (!value) return '';
@@ -62,17 +63,6 @@ function railCardBasis(count: number) {
   return '0 0 270px';
 }
 
-function railCardOffset(index: number, count: number) {
-  if (index === 0 || count <= 1) return 0;
-
-  const denominator = Math.max(2, count - 1);
-  const progress = index / denominator;
-  const wave = Math.sin(progress * Math.PI);
-  const depth = 10 + Math.round(wave * 14);
-
-  return depth;
-}
-
 function formatEventDate(value?: string) {
   if (!value) return '';
   const parsed = new Date(value);
@@ -80,36 +70,64 @@ function formatEventDate(value?: string) {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(parsed);
 }
 
+function getMonogram(value?: string) {
+  return value?.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'M';
+}
+
+type HomeContentCardProps = {
+  href: string;
+  title: string;
+  description?: string;
+  image?: string;
+  meta?: string;
+  section: 'updates' | 'events';
+};
+
+function HomeContentCard({ href, title, description, image, meta, section }: HomeContentCardProps) {
+  return (
+    <Link href={href} className={`storefront-home-content-card storefront-home-content-card--${section}`}>
+      <Paper radius="sm" withBorder className="storefront-home-content-card__paper">
+        <Box className={`storefront-home-card-media storefront-home-card-media--${section}`}>
+          {image
+            ? <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+            : <span aria-hidden="true">{getMonogram(title)}</span>}
+        </Box>
+        <Stack gap={6} p="md">
+          {meta && (
+            <Text size="xs" fw={800} tt="uppercase" className={`storefront-home-content-card__meta storefront-home-content-card__meta--${section}`}>
+              {meta}
+            </Text>
+          )}
+          <Text fw={700} lineClamp={2} c={markketColors.neutral.charcoal}>
+            {title}
+          </Text>
+          {description && <Text size="sm" c="dimmed" lineClamp={2}>{description}</Text>}
+        </Stack>
+      </Paper>
+    </Link>
+  );
+}
+
 
 type StorefrontHomeProps = {
-  homePage: Page & { albums?: Album[]; Title?: string };
+  homePage?: Page & { albums?: Album[]; Title?: string };
   store: Store & { Description?: any; slug: string };
   slug: string;
   heroImage: string;
-  showSectionSquares: boolean;
-  previewCards: any[];
-  showSignalSquares: boolean;
-  signalCards: any[];
-  // Missing properties used in JSX added below:
-  homePageImage?: string;
   hasHomePageBlocks?: boolean;
-  hasHomePageStory?: boolean;
   shouldRenderRichDescription?: boolean;
-  publishedProducts?: any[];
-  publishedPosts?: any[];
-  eventsToDisplay?: any[];
-  aboutPages?: any[];
+  publishedProducts?: Product[];
+  publishedPosts?: Article[];
+  eventsToDisplay?: Event[];
+  aboutPages?: Page[];
   showShop?: boolean;
   showBlog?: boolean;
   showEvents?: boolean;
   showAbout?: boolean;
   isShowingPastOnly?: boolean;
-  slides?: any[];
-  storeImages?: any[];
-  shouldShowEmptyLaunchState?: boolean;
-  sectionLinks?: any[];
+  slides?: StorefrontImage[];
+  storeImages?: StorefrontImage[];
   productsCount?: number;
-  categories?: Array<{ documentId?: string; name?: string; slug?: string }>;
   categoryRails?: Array<{
     category: { documentId?: string; name?: string; slug?: string };
     products: Product[];
@@ -123,14 +141,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
     store,
     slug,
     heroImage,
-    showSectionSquares,
-    previewCards = [],
-    signalCards = [],
-    showSignalSquares,
-    // De-structure variables that were missing from props assignment:
-    homePageImage = "",
     hasHomePageBlocks = false,
-    hasHomePageStory = false,
     shouldRenderRichDescription = false,
     publishedProducts = [],
     publishedPosts = [],
@@ -143,159 +154,126 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
     isShowingPastOnly = false,
     slides = [],
     storeImages = [],
-    shouldShowEmptyLaunchState = false,
-    sectionLinks = [],
     productsCount,
-    categories = [],
     categoryRails = [],
     uncategorizedProducts = [],
   } = props;
 
   const totalProducts = productsCount ?? publishedProducts.length;
+  const heroDescription = homePage?.seo?.metaDescription
+    || store?.seo?.metaDescription
+    || compactRich(store?.description, 240);
+  const contentStats = [
+    showShop && publishedProducts.length > 0 ? `${totalProducts} ${totalProducts === 1 ? 'product' : 'products'}` : '',
+    showBlog && publishedPosts.length > 0 ? `${publishedPosts.length} ${publishedPosts.length === 1 ? 'update' : 'updates'}` : '',
+    showEvents && eventsToDisplay.length > 0 ? `${eventsToDisplay.length} ${eventsToDisplay.length === 1 ? 'date' : 'dates'}` : '',
+  ].filter(Boolean);
+  const availableActions = [
+    showShop && publishedProducts.length > 0 && { href: `/${slug}/products`, label: 'Browse products' },
+    showBlog && publishedPosts.length > 0 && { href: `/${slug}/blog`, label: 'Read the latest' },
+    showEvents && eventsToDisplay.length > 0 && { href: `/${slug}/events`, label: 'See upcoming dates' },
+    showAbout && aboutPages.length > 0 && { href: `/${slug}/about`, label: 'Meet the team' },
+  ].filter((action): action is { href: string; label: string } => Boolean(action));
+  const primaryAction = availableActions[0];
+  const secondaryAction = availableActions[1];
+  const heroVisuals = [...slides, ...storeImages].filter((image, index, images) =>
+    images.findIndex((candidate) => candidate.src === image.src) === index,
+  );
+  const mainVisual = heroImage
+    ? { src: heroImage, key: 'hero' }
+    : heroVisuals[0];
+  const secondaryVisuals = heroVisuals
+    .filter((image) => image.src !== mainVisual?.src)
+    .slice(0, 2);
+  const homePosts = publishedPosts.slice(0, 6);
+  const homeEvents = eventsToDisplay.slice(0, 6);
+  const homeAboutPages = aboutPages.slice(0, 4);
+  const storeMonogram = (store.title || store.slug)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join('');
 
-  // Available products first; sold-out stay visible but sink down
-  const featuredProducts = [...(publishedProducts as Product[])]
+  const featuredProducts = [...publishedProducts]
     .sort((a, b) => {
       const aOut = summarizePrices(a).allSoldOut || a.is_active === false ? 1 : 0;
       const bOut = summarizePrices(b).allSoldOut || b.is_active === false ? 1 : 0;
-      return aOut - bOut;
+      if (aOut !== bOut) return aOut - bOut;
+
+      const imageCount = (product: Product) => new Set([
+        extractRichTextImageUrl(product.description),
+        mediaImageUrl(product.thumbnail),
+        mediaImageUrl(product.seo?.socialImage),
+        ...(product.slides || []).map((slide) => mediaImageUrl(slide)),
+      ].filter(Boolean)).size;
+
+      return imageCount(b) - imageCount(a);
     })
     .slice(0, 6);
 
   return (
     <>
       <div>
-        {/* Hero */}
-        <Box
-          pos="relative"
-          mb={64}
-          style={{
-            overflow: 'hidden',
-            background: '#fcfcfc',
-          }}
-        >
-          <Box
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage: 'radial-gradient(circle at top left, rgba(15,23,42,0.06), transparent 34%), radial-gradient(circle at top right, rgba(15,23,42,0.04), transparent 30%), linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(250,250,250,1) 100%)',
-            }}
-          />
-          <Box
-            style={{
-              position: 'absolute',
-              top: -40,
-              right: '8%',
-              width: 180,
-              height: 180,
-              border: '2px solid rgba(15, 23, 42, 0.14)',
-              borderRadius: 20,
-              transform: 'rotate(18deg)',
-            }}
-          />
-          <Box
-            style={{
-              position: 'absolute',
-              bottom: 48,
-              left: '6%',
-              width: 110,
-              height: 110,
-              border: '2px dashed rgba(97, 97, 97, 0.28)',
-              borderRadius: 18,
-              transform: 'rotate(-14deg)',
-            }}
-          />
-          <Container size="lg" py={{ base: 56, md: 72 }} pos="relative">
-            <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: 'xl', md: 36 }} verticalSpacing="xl">
-              <Stack gap="lg" justify="center">
-                {showShop && publishedProducts.length > 0 && (
-                  <Group gap="sm" wrap="wrap">
-                    <Badge
-                      size="lg"
-                      radius="md"
-                      variant="light"
-                      style={{
-                        background: markketColors.sections.shop.light,
-                        color: markketColors.sections.shop.main,
-                        border: `1px solid ${markketColors.sections.shop.main}2A`,
-                      }}
-                    >
-                      {totalProducts} product{totalProducts === 1 ? '' : 's'} available
-                    </Badge>
-                  </Group>
+        <Box component="section" className="storefront-home-hero">
+          <Container size="lg" className="storefront-home-hero__inner">
+            <Stack gap="xl" className="storefront-home-copy">
+              <Box>
+                {contentStats.length > 0 && (
+                  <Text className="storefront-home-kicker">{contentStats.join('  /  ')}</Text>
                 )}
+                <Title order={1} className="storefront-home-title">
+                  {store?.title || store?.seo?.metaTitle}
+                </Title>
+              </Box>
 
-                <Stack gap="xs">
-                  <Title order={1} style={{ fontSize: 'clamp(2.4rem, 7vw, 5.2rem)', lineHeight: 0.95, letterSpacing: '-0.05em', maxWidth: 760 }}>
-                    {store?.title || store?.seo?.metaTitle}
-                  </Title>
-                  {(homePage?.seo?.metaDescription || store?.seo?.metaDescription) && (
-                    <Text
-                      maw={640}
-                      size="lg"
-                      lh={1.75}
-                      c="dimmed"
-                      style={{ fontSize: 'clamp(1rem, 2.2vw, 1.16rem)' }}
-                    >
-                      {homePage?.seo?.metaDescription || store?.seo?.metaDescription}
-                    </Text>
+              {heroDescription && (
+                <Text className="storefront-home-description">
+                  {heroDescription}
+                </Text>
+              )}
+
+              {(primaryAction || secondaryAction) && (
+                <Group gap="sm" className="storefront-home-actions">
+                  {primaryAction && (
+                    <Link href={primaryAction.href} className="storefront-home-cta storefront-home-cta--primary">
+                      {primaryAction.label}
+                      <IconArrowRight size={17} aria-hidden="true" />
+                    </Link>
                   )}
-                </Stack>
-                {store?.urls?.length > 0 && (
-                  <StoreTabs urls={store.urls} basePath={`/${slug}`} />
-                )}
-              </Stack>
-              <Stack gap="md">
-                <Box
-                  style={{
-                    borderRadius: 22,
-                    padding: 8,
-                    background: 'rgba(255,255,255,0.82)',
-                    boxShadow: '0 20px 45px rgba(15, 23, 42, 0.08)',
-                  }}
-                >
-                  <Box
-                    style={{
-                      position: 'relative',
-                      minHeight: 380,
-                      borderRadius: 22,
-                      overflow: 'hidden',
-                      background: heroImage ? `url(${heroImage}) center/cover no-repeat` : markketColors.gradients.hero,
-                    }}
-                  >
-                    <Overlay
-                      gradient={heroImage ? markketColors.gradients.overlay : 'linear-gradient(140deg, rgba(37, 71, 208,0.16), rgba(15,23,42,0.08))'}
-                      opacity={heroImage ? 0.42 : 1}
-                      zIndex={1}
-                    />
-                  </Box>
-                </Box>
+                  {secondaryAction && (
+                    <Link href={secondaryAction.href} className="storefront-home-cta storefront-home-cta--secondary">
+                      {secondaryAction.label}
+                    </Link>
+                  )}
+                </Group>
+              )}
+            </Stack>
 
-                {showSignalSquares && (
-                  <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-                    {signalCards.map((card) => (
-                      <Paper
-                        key={card.label}
-                        withBorder
-                        radius="xl"
-                        p="md"
-                        style={{
-                          background: card.bg,
-                          borderColor: `${card.color}55`,
-                        }}
-                      >
-                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: card.color }}>
-                          {card.label}
-                        </Text>
-                        <Text size="xl" fw={800} style={{ letterSpacing: '-0.04em', color: markketColors.neutral.charcoal }}>
-                          {card.value}
-                        </Text>
-                      </Paper>
-                    ))}
-                  </SimpleGrid>
+            <Box
+              className="storefront-home-visual"
+              data-has-photos={mainVisual ? 'true' : 'false'}
+              data-detail-count={secondaryVisuals.length}
+            >
+              <Box className="storefront-home-visual__backplate" aria-hidden="true" />
+              <Box className="storefront-home-photo storefront-home-photo--main">
+                {mainVisual ? (
+                  <img src={mainVisual.src} alt="" aria-hidden="true" decoding="async" />
+                ) : store?.logo?.url ? (
+                  <img src={store.logo.url} alt="" aria-hidden="true" className="storefront-home-logo" />
+                ) : (
+                  <span className="storefront-home-monogram" aria-hidden="true">{storeMonogram}</span>
                 )}
-              </Stack>
-            </SimpleGrid>
+              </Box>
+              {secondaryVisuals.map((image, index) => (
+                <Box
+                  key={image.key}
+                  className={`storefront-home-photo storefront-home-photo--detail storefront-home-photo--detail-${index + 1}`}
+                >
+                  <img src={image.src} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+                </Box>
+              ))}
+            </Box>
           </Container>
         </Box>
 
@@ -306,7 +284,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                 <Group justify="space-between" align="flex-end">
                   <Stack gap={2}>
                     <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.shop.main }}>
-                      Shop
+                      Catalog
                     </Text>
                     <Title order={2} style={{ letterSpacing: '-0.03em' }}>
                       {categoryRails.length > 0 ? 'Browse by category' : 'Featured products'}
@@ -340,54 +318,90 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                               textDecoration: 'none',
                             }}
                           >
-                            View all →
+                            Explore category →
                           </Link>
                         </Group>
-                        <Group
-                          align="flex-start"
-                          gap="md"
-                          wrap="nowrap"
-                          className="storefront-rail"
-                          style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
-                        >
-                          {products.slice(0, 8).map((product) => (
-                            <Box
-                              key={product.documentId || product.id || product.slug}
-                              style={{ flex: railCardBasis(products.length), scrollSnapAlign: 'start' }}
+                        {products.length <= 3 ? (
+                          <SimpleGrid
+                            cols={{ base: 1, sm: Math.min(products.length, 2), lg: Math.min(products.length, 3) }}
+                            spacing="md"
+                            verticalSpacing="md"
+                            style={{ maxWidth: products.length === 1 ? 440 : undefined }}
+                          >
+                            {products.map((product) => (
+                              <ProductCard
+                                key={product.documentId || product.id || product.slug}
+                                product={product}
+                                slug={slug}
+                                category_slug={category.slug}
+                              />
+                            ))}
+                          </SimpleGrid>
+                        ) : (
+                            <Group
+                              align="flex-start"
+                              gap="md"
+                              wrap="nowrap"
+                              className="storefront-rail"
+                              style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
                             >
-                              <ProductCard product={product} slug={slug} category_slug={category.slug} />
-                            </Box>
-                          ))}
-                        </Group>
+                              {products.slice(0, 8).map((product) => (
+                                <Box
+                                  key={product.documentId || product.id || product.slug}
+                                  style={{ flex: railCardBasis(products.length), scrollSnapAlign: 'start' }}
+                                >
+                                  <ProductCard product={product} slug={slug} category_slug={category.slug} />
+                                </Box>
+                              ))}
+                            </Group>
+                        )}
                       </Stack>
                     ))}
 
                     {uncategorizedProducts.length > 0 && (
                       <Stack gap="sm">
                         <Title order={3} size="h4" style={{ letterSpacing: '-0.02em', color: markketColors.neutral.charcoal }}>
-                          More from the shop
+                          More from the catalog
                         </Title>
-                        <Group
-                          align="flex-start"
-                          gap="md"
-                          wrap="nowrap"
-                          className="storefront-rail"
-                          style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
-                        >
-                          {uncategorizedProducts.slice(0, 8).map((product) => (
-                            <Box
-                              key={product.documentId || product.id || product.slug}
-                              style={{ flex: railCardBasis(uncategorizedProducts.length), scrollSnapAlign: 'start' }}
+                        {uncategorizedProducts.length <= 3 ? (
+                          <SimpleGrid
+                            cols={{ base: 1, sm: Math.min(uncategorizedProducts.length, 2), lg: Math.min(uncategorizedProducts.length, 3) }}
+                            spacing="md"
+                            verticalSpacing="md"
+                            style={{ maxWidth: uncategorizedProducts.length === 1 ? 440 : undefined }}
+                          >
+                            {uncategorizedProducts.map((product) => (
+                              <ProductCard key={product.documentId || product.id || product.slug} product={product} slug={slug} />
+                            ))}
+                          </SimpleGrid>
+                        ) : (
+                            <Group
+                              align="flex-start"
+                              gap="md"
+                              wrap="nowrap"
+                              className="storefront-rail"
+                              style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
                             >
-                              <ProductCard product={product} slug={slug} />
-                            </Box>
-                          ))}
-                        </Group>
+                              {uncategorizedProducts.slice(0, 8).map((product) => (
+                                <Box
+                                  key={product.documentId || product.id || product.slug}
+                                  style={{ flex: railCardBasis(uncategorizedProducts.length), scrollSnapAlign: 'start' }}
+                                >
+                                  <ProductCard product={product} slug={slug} />
+                                </Box>
+                              ))}
+                            </Group>
+                        )}
                       </Stack>
                     )}
                   </Stack>
                 ) : (
-                  <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg" verticalSpacing="lg">
+                    <SimpleGrid
+                      cols={{ base: 1, sm: Math.min(featuredProducts.length, 2), lg: Math.min(featuredProducts.length, 3) }}
+                      spacing="lg"
+                      verticalSpacing="lg"
+                      style={{ maxWidth: featuredProducts.length === 1 ? 440 : undefined }}
+                    >
                     {featuredProducts.map((product) => (
                       <ProductCard
                         key={product.documentId || product.id || product.slug}
@@ -400,131 +414,155 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
               </Stack>
             )}
 
-            {categories.length > 0 && (
-              <Stack gap="sm">
-                <Stack gap={2}>
-                  <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.shop.main }}>
-                    Collections
-                  </Text>
-                  <Title order={2} style={{ letterSpacing: '-0.03em' }}>Find your corner</Title>
-                  <Text size="sm" c="dimmed">
-                    Each category gathers the products, stories, and events around one idea.
-                  </Text>
-                </Stack>
-                <Group gap="xs" wrap="wrap">
-                  {categories.map((category) => (
-                    <StoreLinkButton
-                      key={category.documentId || category.slug}
-                      href={`/${slug}/products/c/${category.slug}`}
-                      variant="light"
-                      radius="md"
-                      size="sm"
-                      style={{
-                        background: markketColors.sections.shop.light,
-                        color: markketColors.sections.shop.main,
-                      }}
-                    >
-                      {category.name || category.slug}
-                    </StoreLinkButton>
-                  ))}
-                </Group>
-              </Stack>
-            )}
-
-            {(!hasHomePageBlocks && (hasHomePageStory || previewCards.length > 0 || homePage?.title)) && (
-              <Box
-                style={{
-                  borderRadius: 22,
-                  padding: '16px',
-                  background: 'linear-gradient(135deg, rgba(246,246,247,0.94) 0%, rgba(255,255,255,0.98) 52%, rgba(242,243,245,0.92) 100%)',
-                  boxShadow: '0 12px 28px rgba(15, 23, 42, 0.05)',
-                }}
-              >
-                <Stack gap="md">
-                  <Group justify="space-between" align="flex-start" wrap="wrap">
-                    <Stack gap={4} maw={560}>
-                      <Text fw={700} size="xl" style={{ letterSpacing: '-0.03em' }}>
-                        {homePage?.title || '(ノ°∀°)ノ⌒･*:.｡. .｡.:*･゜ﾟ･*☆'}
-                      </Text>
-                    </Stack>
-                    {homePageImage ? (
-                      <Box
-                        style={{
-                          width: 'min(100%, 360px)',
-                          flex: 1,
-                          borderRadius: 14,
-                          padding: 6,
-                          background: 'rgba(255,255,255,0.72)',
-                        }}
+            {(publishedProducts.length > 0 || publishedPosts.length > 0 || eventsToDisplay.length > 0 || aboutPages.length > 0) && (
+              <Stack gap="lg">
+                {showEvents && eventsToDisplay.length > 0 && (
+                  <Stack id="store-events" gap="md">
+                    <Group justify="space-between" align="flex-end">
+                      <Stack gap={2}>
+                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.events.main }}>
+                          {isShowingPastOnly ? 'Archive' : 'Events'}
+                        </Text>
+                        <Title order={2} style={{ letterSpacing: '-0.03em' }}>
+                          {isShowingPastOnly ? 'Past events' : 'Upcoming dates'}
+                        </Title>
+                      </Stack>
+                      <StoreLinkButton
+                        href={`/${slug}/events`}
+                        variant="subtle"
+                        radius="sm"
+                        rightSection={<IconArrowRight size={16} />}
+                        style={{ color: markketColors.sections.events.main }}
                       >
-                        <Box
-                          style={{
-                            height: 180,
-                            borderRadius: 14,
-                            background: `url(${homePageImage}) center/cover no-repeat`,
-                          }}
-                        />
-                        <Stack gap={4} p="xs">
-                          <Text size="sm" fw={700}>
-                            {homePage?.Title || store?.title || slug}
-                          </Text>
-                          {!!homePage?.albums?.length && (
-                            <Text size="xs" c="dimmed">
-                              Includes {homePage.albums.length} gallery {homePage.albums.length === 1 ? 'set' : 'sets'}
-                            </Text>
-                          )}
-                        </Stack>
-                      </Box>
-                    ) : null}
-                  </Group>
-                </Stack>
-              </Box>
-            )}
-
-            {showSectionSquares && previewCards.length > 0 && (
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-                {previewCards.map((card) => (
-                  <Link key={card.key} href={card.href} style={{ textDecoration: 'none' }}>
-                    <Paper
-                      withBorder
-                      radius="xl"
-                      p="md"
-                      style={{
-                        borderColor: `${card.color}44`,
-                        background: `linear-gradient(145deg, ${card.bg} 0%, #ffffff 72%)`,
-                        minHeight: 190,
-                      }}
+                        All events
+                      </StoreLinkButton>
+                    </Group>
+                    <SimpleGrid
+                      cols={{ base: 1, sm: Math.min(homeEvents.length, 2), lg: Math.min(homeEvents.length, 3) }}
+                      spacing="md"
+                      verticalSpacing="md"
+                      style={{ maxWidth: homeEvents.length === 1 ? 560 : undefined }}
                     >
-                      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
-                        <Stack gap={6} style={{ flex: 1 }}>
-                          <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: card.color }}>
-                            {card.title}
-                          </Text>
-                          <Text fw={700} size="lg" lineClamp={2} style={{ letterSpacing: '-0.02em', color: markketColors.neutral.charcoal }}>
-                            {card.headline}
-                          </Text>
-                          <Text size="sm" c="dimmed" lineClamp={3} lh={1.65}>
-                            {card.description}
-                          </Text>
-                          <Text size="xs" fw={700} style={{ color: card.color }}>
-                            {card.countLabel}
-                          </Text>
-                        </Stack>
-                        <Box
-                          style={{
-                            width: 82,
-                            height: 82,
-                            borderRadius: 14,
-                            flexShrink: 0,
-                            background: card.imageUrl ? `url(${card.imageUrl}) center/cover no-repeat` : card.bg,
-                            border: `1px solid ${card.color}55`,
-                          }}
-                        />
-                      </Group>
-                    </Paper>
-                  </Link>
-                ))}
-              </SimpleGrid>
+                      {homeEvents.map((event) => {
+                        const image = imageOrFallback(
+                          extractRichTextImageUrl(event?.description),
+                          mediaImageUrl(event?.thumbnail),
+                          mediaImageUrl(event?.slides?.[0]),
+                          mediaImageUrl(event?.seo?.socialImage),
+                        );
+
+                        return (
+                          <HomeContentCard
+                            key={event.documentId || event.id || event.slug}
+                            href={`/${slug}/events/${event.slug}`}
+                            title={event.name || 'Event'}
+                            description={compactRich(event.description, 90)}
+                            image={image}
+                            meta={formatEventDate(event.startDate)}
+                            section="events"
+                          />
+                        );
+                      })}
+                    </SimpleGrid>
+                  </Stack>
+                )}
+
+                {showBlog && publishedPosts.length > 0 && (
+                  <Stack id="store-updates" gap="md">
+                    <Group justify="space-between" align="flex-end">
+                      <Stack gap={2}>
+                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.blog.main }}>
+                          Articles
+                        </Text>
+                        <Title order={2} style={{ letterSpacing: '-0.03em' }}>
+                          Latest from the business
+                        </Title>
+                      </Stack>
+                      <StoreLinkButton
+                        href={`/${slug}/blog`}
+                        variant="subtle"
+                        radius="sm"
+                        rightSection={<IconArrowRight size={16} />}
+                        style={{ color: markketColors.sections.blog.main }}
+                      >
+                        All articles
+                      </StoreLinkButton>
+                    </Group>
+                    <SimpleGrid
+                      cols={{ base: 1, sm: Math.min(homePosts.length, 2), lg: Math.min(homePosts.length, 3) }}
+                      spacing="md"
+                      verticalSpacing="md"
+                      style={{ maxWidth: homePosts.length === 1 ? 560 : undefined }}
+                    >
+                      {homePosts.map((post) => {
+                        const image = imageOrFallback(
+                          extractRichTextImageUrl(post?.content),
+                          mediaImageUrl(post?.cover),
+                          mediaImageUrl(post?.seo?.socialImage),
+                        );
+
+                        return (
+                          <HomeContentCard
+                            key={post.documentId || post.id || post.slug}
+                            href={`/${slug}/blog/${post.slug}`}
+                            title={post.title}
+                            description={compact(post?.seo?.metaDescription || '') || compactRich(post?.content, 90)}
+                            image={image}
+                            section="updates"
+                          />
+                        );
+                      })}
+                    </SimpleGrid>
+                  </Stack>
+                )}
+
+                {showAbout && aboutPages.length > 0 && (
+                  <Stack id="store-about" gap="md">
+                    <Group justify="space-between" align="flex-end">
+                      <Stack gap={2}>
+                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.about.main }}>
+                          More information
+                        </Text>
+                        <Title order={2} style={{ letterSpacing: '-0.03em' }}>
+                          About this markkët
+                        </Title>
+                      </Stack>
+                      <StoreLinkButton
+                        href={`/${slug}/about`}
+                        variant="subtle"
+                        radius="sm"
+                        rightSection={<IconArrowRight size={16} />}
+                        style={{ color: markketColors.sections.about.main }}
+                      >
+                        All pages
+                      </StoreLinkButton>
+                    </Group>
+                    <SimpleGrid
+                      cols={{ base: 1, sm: Math.min(homeAboutPages.length, 2), lg: Math.min(homeAboutPages.length, 3) }}
+                      spacing="xs"
+                      verticalSpacing="xs"
+                    >
+                      {homeAboutPages.map((page) => {
+                        return (
+                          <Link
+                            key={page.documentId || page.id || page.slug}
+                            href={`/${slug}/about/${page.slug}`}
+                            className="storefront-home-page-link"
+                          >
+                            <Box>
+                              <Text fw={700} lineClamp={1} c={markketColors.neutral.charcoal}>{page.title}</Text>
+                              <Text size="xs" c="dimmed" lineClamp={1}>
+                                {compact(page?.seo?.metaDescription || '', 90)}
+                              </Text>
+                            </Box>
+                            <IconArrowRight size={16} aria-hidden="true" />
+                          </Link>
+                        );
+                      })}
+                    </SimpleGrid>
+                  </Stack>
+                )}
+              </Stack>
             )}
 
             {shouldRenderRichDescription && (
@@ -533,289 +571,14 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
               </Box>
             )}
 
-            {hasHomePageBlocks && (
-              <Box
-                style={{
-                  borderRadius: 18,
-                  background: '#fff',
-                }}
-              >
+            {hasHomePageBlocks && homePage && (
+              <Box>
                 <PageContent params={{ page: homePage }} />
               </Box>
             )}
 
-            {(publishedProducts.length > 0 || publishedPosts.length > 0 || eventsToDisplay.length > 0 || aboutPages.length > 0) && (
-              <Stack gap="lg">
-                {showBlog && publishedPosts.length > 0 && (
-                  <Stack gap="md">
-                    <Group justify="space-between" align="flex-end">
-                      <Stack gap={2}>
-                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.blog.main }}>
-                          Blog
-                        </Text>
-                        <Title order={2} style={{ letterSpacing: '-0.03em' }}>
-                          Stories
-                        </Title>
-                      </Stack>
-                      <StoreLinkButton
-                        href={`/${slug}/blog`}
-                        variant="subtle"
-                        radius="xl"
-                        rightSection={<IconArrowRight size={16} />}
-                        style={{ color: markketColors.sections.blog.main }}
-                      >
-                        View all
-                      </StoreLinkButton>
-                    </Group>
-                    <Group
-                      align="flex-start"
-                      gap="md"
-                      wrap="nowrap"
-                      className="storefront-rail"
-                      style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
-                    >
-                      {publishedPosts.slice(0, 6).map((post, index) => {
-                        const image = imageOrFallback(
-                          mediaImageUrl(post?.cover as any),
-                          mediaImageUrl(post?.seo?.socialImage as any),
-                          mediaImageUrl(post?.SEO?.socialImage as any),
-                          storefrontFallbackImage,
-                        );
+            {!hasHomePageBlocks && homePage && <PageContent params={{ page: homePage }} />}
 
-                        return (
-                          <Link
-                            key={post.documentId || post.id || post.slug}
-                            href={`/${slug}/blog/${post.slug}`}
-                            style={{ textDecoration: 'none', flex: railCardBasis(publishedPosts.length), scrollSnapAlign: 'start', marginTop: railCardOffset(index, publishedPosts.length) }}
-                          >
-                            <Paper
-                              radius="xl"
-                              p="sm"
-                              style={{
-                                background: '#fff',
-                                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
-                                transition: 'transform 180ms ease, box-shadow 180ms ease',
-                              }}
-                            >
-                              <Box
-                                style={{
-                                  height: 170,
-                                  borderRadius: 12,
-                                  background: image ? `url(${image}) center/cover no-repeat` : `${markketColors.sections.blog.light}`,
-                                }}
-                              />
-                              <Stack gap={6} mt="sm">
-                                <Text fw={700} lineClamp={2}>
-                                  {post.title}
-                                </Text>
-                                <Text size="sm" c="dimmed" lineClamp={2}>
-                                  {compact(post?.seo?.metaDescription || '') || compactRich(post?.content, 90)}
-                                </Text>
-                              </Stack>
-                            </Paper>
-                          </Link>
-                        );
-                      })}
-                    </Group>
-                  </Stack>
-                )}
-
-                {showEvents && eventsToDisplay.length > 0 && (
-                  <Stack gap="md">
-                    <Group justify="space-between" align="flex-end">
-                      <Stack gap={2}>
-                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.events.main }}>
-                          {isShowingPastOnly ? 'Archive' : 'Events'}
-                        </Text>
-                        <Title order={2} style={{ letterSpacing: '-0.03em' }}>
-                          {isShowingPastOnly ? 'Past events' : 'Happening soon'}
-                        </Title>
-                      </Stack>
-                      <StoreLinkButton
-                        href={`/${slug}/events`}
-                        variant="subtle"
-                        radius="xl"
-                        rightSection={<IconArrowRight size={16} />}
-                        style={{ color: markketColors.sections.events.main }}
-                      >
-                        View all
-                      </StoreLinkButton>
-                    </Group>
-                    <Group
-                      align="flex-start"
-                      gap="md"
-                      wrap="nowrap"
-                      className="storefront-rail"
-                      style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory', opacity: isShowingPastOnly ? 0.7 : 1 }}
-                    >
-                      {eventsToDisplay.slice(0, 6).map((event, index) => {
-                        const image = imageOrFallback(
-                          mediaImageUrl(event?.thumbnail as any),
-                          mediaImageUrl(event?.slides?.[0] as any),
-                          mediaImageUrl(event?.seo?.socialImage as any),
-                          storefrontFallbackImage,
-                        );
-
-                        return (
-                          <Link
-                            key={event.documentId || event.id || event.slug}
-                            href={`/${slug}/events/${event.slug}`}
-                            style={{ textDecoration: 'none', flex: railCardBasis(eventsToDisplay.length), scrollSnapAlign: 'start', marginTop: railCardOffset(index, eventsToDisplay.length) }}
-                          >
-                            <Paper
-                              radius="xl"
-                              p="sm"
-                              style={{
-                                background: '#fff',
-                                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
-                                transition: 'transform 180ms ease, box-shadow 180ms ease',
-                              }}
-                            >
-                              <Box
-                                style={{
-                                  height: 170,
-                                  borderRadius: 12,
-                                  background: image ? `url(${image}) center/cover no-repeat` : `${markketColors.sections.events.light}`,
-                                }}
-                              />
-                              <Stack gap={6} mt="sm">
-                                {formatEventDate(event.startDate) && (
-                                  <Text size="xs" fw={800} tt="uppercase" style={{ letterSpacing: '0.08em', color: markketColors.sections.events.main }}>
-                                    {formatEventDate(event.startDate)}
-                                  </Text>
-                                )}
-                                <Text fw={700} lineClamp={2}>
-                                  {event.name}
-                                </Text>
-                                <Text size="sm" c="dimmed" lineClamp={2}>
-                                  {compactRich(event.description, 90)}
-                                </Text>
-                              </Stack>
-                            </Paper>
-                          </Link>
-                        );
-                      })}
-                    </Group>
-                  </Stack>
-                )}
-
-                {slides.length > 0 && (
-                  <StoreSlidesGallery slides={slides} title="Visual Story" />
-                )}
-
-                {slides.length === 0 && storeImages.length > 0 && (
-                  <StoreSlidesGallery slides={storeImages} title="Gallery" />
-                )}
-
-                {showAbout && aboutPages.length > 0 && (
-                  <Stack gap="md">
-                    <Group justify="space-between" align="flex-end">
-                      <Stack gap={2}>
-                        <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.about.main }}>
-                          About
-                        </Text>
-                        <Title order={2} style={{ letterSpacing: '-0.03em' }}>
-                          More from {store?.title || 'this store'}
-                        </Title>
-                      </Stack>
-                      <StoreLinkButton
-                        href={`/${slug}/about`}
-                        variant="subtle"
-                        radius="xl"
-                        rightSection={<IconArrowRight size={16} />}
-                        style={{ color: markketColors.sections.about.main }}
-                      >
-                        View all
-                      </StoreLinkButton>
-                    </Group>
-                    <Group
-                      align="flex-start"
-                      gap="md"
-                      wrap="nowrap"
-                      className="storefront-rail"
-                      style={{ overflowX: 'auto', paddingTop: 4, paddingBottom: 20, scrollSnapType: 'x mandatory' }}
-                    >
-                      {aboutPages.slice(0, 6).map((page, index) => {
-                        const image = imageOrFallback(
-                          mediaImageUrl(page?.seo?.socialImage as any),
-                          mediaImageUrl(store?.cover as any),
-                          storefrontFallbackImage,
-                        );
-
-                        return (
-                          <Link
-                            key={page.documentId || page.id || page.slug}
-                            href={`/${slug}/about/${page.slug}`}
-                            style={{ textDecoration: 'none', flex: railCardBasis(aboutPages.length), scrollSnapAlign: 'start', marginTop: railCardOffset(index, aboutPages.length) }}
-                          >
-                            <Paper
-                              radius="xl"
-                              p="sm"
-                              style={{
-                                background: '#fff',
-                                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
-                                transition: 'transform 180ms ease, box-shadow 180ms ease',
-                              }}
-                            >
-                              <Box
-                                style={{
-                                  height: 170,
-                                  borderRadius: 12,
-                                  background: image ? `url(${image}) center/cover no-repeat` : `${markketColors.sections.about.light}`,
-                                }}
-                              />
-                              <Stack gap={6} mt="sm">
-                                <Text fw={700} lineClamp={2}>{page.title}</Text>
-                                <Text size="sm" c="dimmed" lineClamp={2}>
-                                  {compact(page?.seo?.metaDescription || page?.SEO?.metaDescription || '', 90)}
-                                </Text>
-                              </Stack>
-                            </Paper>
-                          </Link>
-                        );
-                      })}
-                    </Group>
-                  </Stack>
-                )}
-              </Stack>
-            )}
-
-            {shouldShowEmptyLaunchState && (
-              <Paper
-                withBorder
-                radius="xl"
-                p={{ base: 'lg', sm: 'xl' }}
-                style={{
-                  borderColor: 'rgba(15, 23, 42, 0.1)',
-                  background: 'linear-gradient(135deg, rgba(255,245,250,0.95) 0%, rgba(255,255,255,0.98) 45%, rgba(235,250,252,0.95) 100%)',
-                  boxShadow: '0 14px 34px rgba(15, 23, 42, 0.08)',
-                }}
-              >
-                <Stack gap="md" align="center" ta="center">
-                  <Title order={3} fw={700} style={{ letterSpacing: '-0.02em' }}>
-                    {store?.title || slug}
-                  </Title>
-                  <Text c="dimmed" maw={640} lh={1.75}>
-                    Nothing published yet.
-                  </Text>
-                </Stack>
-              </Paper>
-            )}
-
-            {!hasHomePageBlocks && <PageContent params={{ page: homePage }} />}
-
-            {sectionLinks.length > 0 && (
-              <Stack gap="sm">
-                <Group justify="center" gap="xs">
-                  <Text fw={600} ta="center" size="sm" tt="uppercase" style={{ letterSpacing: '0.08em', color: markketColors.neutral.mediumGray }}>
-                    Quick links
-                  </Text>
-                </Group>
-                <Box style={{ borderRadius: 16 }}>
-                  <StoreSectionLinks links={sectionLinks} borderColor={markketColors.neutral.gray} />
-                </Box>
-              </Stack>
-            )}
             {!!homePage?.albums?.length && <Albums albums={homePage.albums as Album[]} store_slug={store.slug} />}
           </Stack>
         </Container>

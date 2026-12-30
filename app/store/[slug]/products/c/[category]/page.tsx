@@ -98,6 +98,7 @@ export default async function StoreCategoryPage({ params }: CategoryPageProps) {
       <Stack gap="xl">
         <StorePageHeader
           icon={<IconTag size={48} />}
+          eyebrow="Collection"
           title={title}
           description={description}
           backgroundImage={categoryRecord.seo?.socialImage?.url || store.seo?.socialImage?.url || store.cover?.url}
