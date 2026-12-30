@@ -9,10 +9,13 @@ import { tiendaClient } from '@/markket/api.tienda';
 import { useStore } from '../store.provider';
 import type { Category } from '@/markket/category';
 import {
+  applyTiendaValidationIssues,
+  createTiendaRequestError,
   isValidTiendaSlug,
   parseTiendaResponse,
   readTiendaAuthToken,
   slugifyTiendaValue,
+  TiendaRequestError,
 } from '@/markket/helpers.tienda';
 
 type CategoryEditorFormProps = {
@@ -37,6 +40,18 @@ type CategoryFormValues = {
   isActive: boolean;
   seoTitle: string;
   seoDescription: string;
+};
+
+const CATEGORY_VALIDATION_FIELDS: Record<string, string> = {
+  name: 'name',
+  slug: 'slug',
+  description: 'description',
+  isactive: 'isActive',
+  active: 'isActive',
+  'seo.metatitle': 'seoTitle',
+  metatitle: 'seoTitle',
+  'seo.metadescription': 'seoDescription',
+  metadescription: 'seoDescription',
 };
 
 export default function CategoryEditorForm({ storeSlug, mode, itemDocumentId, initial }: CategoryEditorFormProps) {
@@ -160,6 +175,7 @@ export default function CategoryEditorForm({ storeSlug, mode, itemDocumentId, in
       return;
     }
 
+    form.clearErrors();
     const validation = form.validate();
     if (validation.hasErrors) {
       notifications.show({ title: 'Please review the form', message: 'Some fields need attention before saving.', color: 'orange' });
@@ -202,7 +218,7 @@ export default function CategoryEditorForm({ storeSlug, mode, itemDocumentId, in
         : await tiendaClient.updateContent(storeRef, 'category', itemDocumentId || '', payload, { token });
 
       if (!response || (response?.status && response.status >= 400)) {
-        throw new Error(response?.message || `Server error: ${response?.status || 'unknown'}`);
+        throw createTiendaRequestError(response, `Server error: ${response?.status || 'unknown'}`);
       }
 
       const responseDocumentId = response?.data?.documentId || itemDocumentId || nextSlug;
@@ -221,8 +237,14 @@ export default function CategoryEditorForm({ storeSlug, mode, itemDocumentId, in
       router.replace(destination);
       router.refresh();
     } catch (error) {
+      if (error instanceof TiendaRequestError) {
+        applyTiendaValidationIssues(error.validationIssues, CATEGORY_VALIDATION_FIELDS, (field, message) => {
+          form.setFieldError(field, message);
+        });
+      }
+
       notifications.show({
-        title: 'Save failed',
+        title: error instanceof TiendaRequestError && error.validationIssues.length ? 'Please review these fields' : 'Save failed',
         message: error instanceof Error ? error.message : 'Could not save category.',
         color: 'red',
       });
@@ -278,6 +300,7 @@ export default function CategoryEditorForm({ storeSlug, mode, itemDocumentId, in
         placeholder="Short description shown on category pages (optional)"
         minRows={3}
         autosize
+        error={form.errors.description}
       />
 
       <Switch

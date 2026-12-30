@@ -13,7 +13,14 @@ import { tiptapToStrapiBlocks } from '@/markket/richtext.transform';
 import ContentEditor from '@/app/components/ui/form.input.tiptap';
 import { useStore } from '../store.provider';
 import type { RichTextValue } from '@/markket/richtext';
-import { isValidTiendaSlug, readTiendaAuthToken, slugifyTiendaValue } from '@/markket/helpers.tienda';
+import {
+  applyTiendaValidationIssues,
+  createTiendaRequestError,
+  isValidTiendaSlug,
+  readTiendaAuthToken,
+  slugifyTiendaValue,
+  TiendaRequestError,
+} from '@/markket/helpers.tienda';
 
 type PageEditorFormProps = {
   storeSlug: string;
@@ -38,6 +45,16 @@ type PageFormValues = {
   content: RichTextValue;
   seoTitle: string;
   seoDescription: string;
+};
+
+const PAGE_VALIDATION_FIELDS: Record<string, string> = {
+  title: 'title',
+  slug: 'slug',
+  content: 'content',
+  'seo.metatitle': 'seoTitle',
+  metatitle: 'seoTitle',
+  'seo.metadescription': 'seoDescription',
+  metadescription: 'seoDescription',
 };
 
 export default function PageEditorForm({ storeSlug, mode, itemDocumentId, initial }: PageEditorFormProps) {
@@ -148,6 +165,7 @@ export default function PageEditorForm({ storeSlug, mode, itemDocumentId, initia
       return;
     }
 
+    form.clearErrors();
     const validation = form.validate();
     if (validation.hasErrors) {
       notifications.show({ title: 'Please review the form', message: 'Some fields need attention before saving.', color: 'orange' });
@@ -188,7 +206,7 @@ export default function PageEditorForm({ storeSlug, mode, itemDocumentId, initia
         : await tiendaClient.updateContent(storeRef, 'page', itemDocumentId || '', payload, { token });
 
       if (!response || (response?.status && response.status >= 400)) {
-        throw new Error(response?.message || `Server error: ${response?.status || 'unknown'}`);
+        throw createTiendaRequestError(response, `Server error: ${response?.status || 'unknown'}`);
       }
 
       // Some upstream update flows return 200/204 with an empty body.
@@ -237,8 +255,14 @@ export default function PageEditorForm({ storeSlug, mode, itemDocumentId, initia
       router.replace(destination);
       router.refresh();
     } catch (error) {
+      if (error instanceof TiendaRequestError) {
+        applyTiendaValidationIssues(error.validationIssues, PAGE_VALIDATION_FIELDS, (field, message) => {
+          form.setFieldError(field, message);
+        });
+      }
+
       notifications.show({
-        title: 'Save failed',
+        title: error instanceof TiendaRequestError && error.validationIssues.length ? 'Please review these fields' : 'Save failed',
         message: error instanceof Error ? error.message : 'Could not save page.',
         color: 'red',
         autoClose: 8000,
@@ -289,6 +313,7 @@ export default function PageEditorForm({ storeSlug, mode, itemDocumentId, initia
         placeholder="Start writing your page…"
         minHeight={320}
       />
+      {form.errors.content && <Text size="xs" c="red">{form.errors.content}</Text>}
 
 
       {/* SEO accordion */}

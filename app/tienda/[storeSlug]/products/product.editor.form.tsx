@@ -9,10 +9,13 @@ import { tiendaClient } from '@/markket/api.tienda';
 import ContentEditor from '@/app/components/ui/form.input.tiptap';
 import { useStore } from '../store.provider';
 import {
+  applyTiendaValidationIssues,
+  createTiendaRequestError,
   isValidOptionalHttpUrl,
   isValidTiendaSlug,
   readTiendaAuthToken,
   slugifyTiendaValue,
+  TiendaRequestError,
 } from '@/markket/helpers.tienda';
 import { richTextToHtml } from '@/markket/richtext.utils';
 import CategorySelect from '../categories/category.select';
@@ -46,6 +49,18 @@ type ProductFormValues = {
   seoDescription: string;
   sourceUrl: string;
   categoryDocumentId: string | null;
+};
+
+const PRODUCT_VALIDATION_FIELDS: Record<string, string> = {
+  name: 'name',
+  slug: 'slug',
+  description: 'description',
+  'seo.metatitle': 'seoTitle',
+  metatitle: 'seoTitle',
+  'seo.metadescription': 'seoDescription',
+  metadescription: 'seoDescription',
+  sourceurl: 'sourceUrl',
+  category: 'categoryDocumentId',
 };
 
 function normalizeProductDescription(value: unknown): string {
@@ -140,6 +155,7 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
       return;
     }
 
+    form.clearErrors();
     const validation = form.validate();
     if (validation.hasErrors) {
       notifications.show({ title: 'Please review the form', message: 'Some fields need attention before saving.', color: 'orange' });
@@ -191,7 +207,7 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
         : await tiendaClient.updateContent(storeRef, 'product', itemDocumentId || '', payload, { token });
 
       if (!response || (response?.status && response.status >= 400)) {
-        throw new Error(response?.message || `Server error: ${response?.status || 'unknown'}`);
+        throw createTiendaRequestError(response, `Server error: ${response?.status || 'unknown'}`);
       }
 
       let responseDocumentId = response?.data?.documentId || itemDocumentId || nextSlug;
@@ -237,8 +253,14 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
       router.replace(destination);
       router.refresh();
     } catch (error) {
+      if (error instanceof TiendaRequestError) {
+        applyTiendaValidationIssues(error.validationIssues, PRODUCT_VALIDATION_FIELDS, (field, message) => {
+          form.setFieldError(field, message);
+        });
+      }
+
       notifications.show({
-        title: 'Save failed',
+        title: error instanceof TiendaRequestError && error.validationIssues.length ? 'Please review these fields' : 'Save failed',
         message: error instanceof Error ? error.message : 'Could not save product.',
         color: 'red',
       });
@@ -286,12 +308,14 @@ export default function ProductEditorForm({ storeSlug, mode, itemDocumentId, ini
         minHeight={320}
         placeholder="Write product description..."
       />
+      {form.errors.description && <Text size="xs" c="red">{form.errors.description}</Text>}
 
       <CategorySelect
         storeRef={storeRef}
         value={form.values.categoryDocumentId}
         onChange={(value) => form.setFieldValue('categoryDocumentId', value)}
         disabled={isSubmitting}
+        error={form.errors.categoryDocumentId}
       />
 
       <TextInput

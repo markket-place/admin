@@ -52,6 +52,102 @@ export function getTiendaResponseStatus(response: unknown): number | null {
   return payload?.status || null;
 }
 
+export type TiendaValidationIssue = {
+  path: string;
+  message: string;
+};
+
+export class TiendaRequestError extends Error {
+  constructor(
+    message: string,
+    readonly validationIssues: TiendaValidationIssue[] = [],
+  ) {
+    super(message);
+    this.name = 'TiendaRequestError';
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readValidationPath(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.map(String).join('.');
+  }
+
+  return typeof value === 'string' ? value : '';
+}
+
+function normalizeValidationPath(path: string): string {
+  const segments = path
+    .split('.')
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+
+  if (segments[0]?.toLowerCase() === 'data') {
+    segments.shift();
+  }
+
+  if (['product', 'event', 'article', 'page', 'category'].includes(segments[0]?.toLowerCase() || '')) {
+    segments.shift();
+  }
+
+  return segments.join('.');
+}
+
+export function createTiendaRequestError(response: unknown, fallback: string): TiendaRequestError {
+  const envelope = isRecord(response) ? response : null;
+  const body = isRecord(envelope?.body) ? envelope.body : null;
+  const data = isRecord(envelope?.data) ? envelope.data : null;
+  const error =
+    (isRecord(envelope?.error) && envelope.error) ||
+    (isRecord(body?.error) && body.error) ||
+    (isRecord(data?.error) && data.error) ||
+    null;
+  const details = isRecord(error?.details) ? error.details : null;
+  const rawIssues = Array.isArray(details?.errors)
+    ? details.errors
+    : Array.isArray(error?.details)
+      ? error.details
+      : [];
+  const validationIssues = rawIssues.flatMap((rawIssue): TiendaValidationIssue[] => {
+    if (!isRecord(rawIssue) || typeof rawIssue.message !== 'string') return [];
+
+    return [{
+      path: normalizeValidationPath(readValidationPath(rawIssue.path)),
+      message: rawIssue.message,
+    }];
+  });
+  const uniqueIssues = validationIssues.filter((issue, index, issues) =>
+    issues.findIndex((candidate) => candidate.path === issue.path && candidate.message === issue.message) === index,
+  );
+  const issueSummary = uniqueIssues
+    .map((issue) => (issue.path ? `${issue.path}: ${issue.message}` : issue.message))
+    .join('\n');
+  const message =
+    issueSummary ||
+    (typeof error?.message === 'string' && error.message) ||
+    (typeof envelope?.message === 'string' && envelope.message) ||
+    fallback;
+
+  return new TiendaRequestError(message, uniqueIssues);
+}
+
+export function applyTiendaValidationIssues(
+  issues: TiendaValidationIssue[],
+  fieldMap: Record<string, string>,
+  setFieldError: (field: string, message: string) => void,
+): void {
+  for (const issue of issues) {
+    const path = issue.path.toLowerCase();
+    const field = fieldMap[path] || fieldMap[path.split('.').at(-1) || ''];
+    if (field) {
+      setFieldError(field, issue.message);
+    }
+  }
+}
+
 /**
  * Generate stable key for list items
  * Handles multiple identifier formats

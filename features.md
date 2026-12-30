@@ -22,8 +22,7 @@
 - [ ] storefront: serve static app from bucket slug.markket.place
 - [ ] storefront: tienda: build staitc site with content (astro run build)
 - [ ] tienda: host static folder for clients
-
-## 2026
+- [ ] storefront: paginate per-store product/event lists when catalog volume warrants it; global `/events` pagination already exists
 
 - [ ] storefront: color schemes that can toggle store
 - [ ] tienda: color scheme toggle
@@ -32,31 +31,32 @@
 - [ ] tienda: display product orders next to product preview page
 - [ ] tienda: text editor review, upgrade, swap
 - [ ] tienda: image upload review, upgrade, swap
-- [ ] storefront: display events|articles with categories
-
-### 0.15.0
-
-- [ ] storefront: hide categories with no products
-- [ ] tienda: new design with colors
-- [ ] tienda: image modal canvas UI
-- [ ] storefront: use /related endpoints in products, events, articles
-- [ ] tienda: edit order status, shipping info
-- [ ] storefront: display /products using categories
-- [ ] storefront: display /products/c/:category page
-- [ ] storefront: display /products/c/:category/:product_slug page
-- [ ] storefront: pagination in products / events
-- [ ] tienda: better alt text for image editor (open router?)
-- [ ] tienda: validation errors are not reflected on forms, seen in JSON logs
-- [ ] storefront: category pages show articles as well
-- [ ] storefront: don't display links to empty cats in /home
 - [ ] tienda: display content in other formats, /slug/article.pdf|.md.txt|.qr (interop)
-- [ ] tienda: product coming soon
-- [ ] storefront: shwow price description
-- [ ] api: debug: issues with timezone
+- [ ] tienda: refine the image modal canvas UI
+- [ ] tienda: do a focused mobile polish pass; revisit the product editor's top action bar and replace the awkward circular/pill outlines with more intentional shapes
 
-### v0.15.1
+## 2026
 
-- [x] storefront: product.ui_options?: { [string]: string | number };
+### 0.15.1
+
+- [x] storefront: show categories on /home and /products only when they contain published products, articles, or events; keep article/event-only categories discoverable
+- [x] storefront: fetch categories with populated products/articles/events, filter category visibility by published content, and use those relationships instead of client-side category joins
+- [x] storefront: use /related endpoints for products, events, and articles
+- [x] storefront: use store/category context with /related; lead with same-category content, then rank available products with strong imagery ahead of sold-out or image-light options, without repeating items in store crosslinks
+- [x] storefront: present related products, articles, and events in a consistent card-led section with category-first exploration and clear links to each collection
+- [x] tienda: polish single-order shipping and preserve the notify-after-save action; use the supported Shipment fields and existing order-shipped action without persisting an extra no-tracking flag
+- [x] storefront: prioritize image-rich stores in `/stores` so listings without imagery do not lead
+- [x] storefront: render /products in API-populated category-led sections, with uncategorized products separated
+- [x] storefront: display category pages at /products/c/:category
+- [x] storefront: display categorized products at /products/c/:category/:product_slug
+- [x] tienda: save image alt text, use item-name starters for new images, and never persist empty-slot labels as alt text
+- [x] tienda: show clear, actionable validation errors on the form fields that need attention
+- [x] storefront: include articles and events on category pages
+- [x] tienda: manage coming-soon and sold-out states together in a product availability section, without changing price-level inventory
+- [x] storefront: label upcoming products, remove purchase actions, and recheck cart availability before creating a payment link
+- [x] storefront: show each price's description alongside its option
+- [x] storefront: remove leftover product-card debug logging
+- [x] tienda: give the dashboard a distinctive, color-led visual refresh
 
 ### 0.14.0
 

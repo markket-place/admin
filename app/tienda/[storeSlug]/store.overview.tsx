@@ -230,12 +230,16 @@ export default function StoreOverview({
       .sort((a, b) => +new Date(b.updatedAt || 0) - +new Date(a.updatedAt || 0));
   }, [previewPosts, previewPages, previewProducts, previewEvents, store.slug]);
   const overviewTileColors: Record<string, string> = {
-    Articles: 'pink',
-    Pages: 'grape',
-    Products: 'cyan',
-    Events: 'green',
-    CRM: 'orange',
-    Payouts: 'gray',
+    Articles: 'graphite',
+    Pages: 'sand',
+    Products: 'cobalt',
+    Events: 'babyBlue',
+  };
+  const overviewTileTones: Record<string, string> = {
+    Articles: 'editorial',
+    Pages: 'pages',
+    Products: 'shop',
+    Events: 'events',
   };
   const allMediaThumbs = [
     currentStore.logo?.url && { key: 'logo', src: currentStore.logo.url, alt: currentStore.logo.alternativeText || 'Logo', label: 'Logo' },
@@ -650,7 +654,7 @@ export default function StoreOverview({
   };
 
   return (
-    <Stack gap="sm" className="tech-vhs-surface">
+    <Stack gap="sm" className="tech-vhs-surface tienda-dashboard tienda-fade-in">
       <TinyBreadcrumbs
         items={[
           { label: 'Me', href: '/me' },
@@ -661,29 +665,94 @@ export default function StoreOverview({
 
       <Paper
         withBorder
-        radius="xl"
-        p={{ base: 'md', sm: 'lg' }}
-        style={{
-          borderColor: '#E4E3DF',
-          background: 'linear-gradient(160deg, #E8EEFB 0%, #ffffff 46%, #FAF9F7 100%)',
-        }}
+        radius="lg"
+        p={{ base: 'md', sm: 'xl' }}
+        className="tienda-overview-hero"
       >
-        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-          <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
-            <Group gap="xs" wrap="wrap" align="center">
-              <Title order={1} style={{ fontSize: 'clamp(1.5rem, 2.6vw, 1.95rem)', letterSpacing: '-0.03em', color: '#33373E' }}>
-                {currentStore.title || currentStore.slug}
-              </Title>
-              <Badge variant="light" radius="xl" color={isPublished ? 'green' : 'gray'} size="sm">
-                {isPublished ? 'Published' : 'Draft'}
-              </Badge>
+        <Box className="tienda-overview-hero-content">
+          <Group justify="space-between" align="center" wrap="wrap" gap="lg">
+            <Stack gap="xs" style={{ minWidth: 0, flex: 1 }}>
+              <Text className="tienda-overview-eyebrow">YOUR STOREFRONT · OVERVIEW</Text>
+              <Group gap="sm" wrap="wrap" align="center">
+                <Title order={1} className="tienda-overview-title">
+                  {currentStore.title || currentStore.slug}
+                </Title>
+                <Badge variant="light" className="tienda-overview-status" color={isPublished ? 'green' : 'gray'} size="sm">
+                  {isPublished ? 'Published' : 'Draft'}
+                </Badge>
+              </Group>
+              <Group gap="sm" wrap="wrap" className="tienda-overview-meta">
+                <Text size="sm">/{currentStore.slug}</Text>
+                <Text size="sm">Updated {formatDate(latestUpdatedAt)}</Text>
+              </Group>
+            </Stack>
+
+            <Group gap="xs" wrap="wrap" className="tienda-overview-actions">
+              <Button
+                component="a"
+                href={`/${currentStore.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                leftSection={<IconExternalLink size={16} />}
+                variant="white"
+                className="tienda-overview-visit"
+              >
+                Visit storefront
+              </Button>
+              {isAuthorized && (
+                <>
+                  <PublishConfirmModal
+                    opened={publishModalOpen}
+                    onClose={() => setPublishModalOpen(false)}
+                    onConfirm={handleTogglePublish}
+                    loading={isSavingStatus}
+                    isPublishing={!isPublished}
+                    contentType="store"
+                  />
+                  <Menu position="bottom-end" withinPortal>
+                    <Menu.Target>
+                      <Button variant="default" leftSection={<IconDots size={16} />} className="tienda-overview-manage">
+                        Manage store
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Label>Store</Menu.Label>
+                      <Menu.Item leftSection={<IconEdit size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/store`)}>
+                        Edit store details
+                      </Menu.Item>
+                      <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/snapshot`)}>
+                        Media snapshot
+                      </Menu.Item>
+                      <Menu.Item leftSection={<IconTag size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/categories`)}>
+                        Categories
+                      </Menu.Item>
+                      <Menu.Divider />
+                      <Menu.Label>Team &amp; visibility</Menu.Label>
+                      <Menu.Item leftSection={<IconUsers size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/team`)}>
+                        Team
+                      </Menu.Item>
+                      <Menu.Item
+                        leftSection={isPublished ? <IconWorldOff size={15} /> : <IconWorld size={15} />}
+                        onClick={() => setPublishModalOpen(true)}
+                        disabled={isSavingStatus}
+                      >
+                        {isPublished ? 'Unpublish store' : 'Publish store'}
+                      </Menu.Item>
+                      <Menu.Divider />
+                      <Menu.Label>Commerce</Menu.Label>
+                      <Menu.Item leftSection={<IconMessageCircle size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/crm`)}>
+                        Orders &amp; CRM
+                      </Menu.Item>
+                      <Menu.Item leftSection={<IconCreditCard size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/payouts`)}>
+                        Payouts
+                      </Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                </>
+              )}
             </Group>
-            <Text size="xs" c="dimmed" ff="monospace" style={{ opacity: 0.75 }}>
-              /{currentStore.slug}
-            </Text>
-            <Text size="xs" c="dimmed">Updated {formatDate(latestUpdatedAt)}</Text>
-          </Stack>
-        </Group>
+          </Group>
+        </Box>
       </Paper>
 
       {statusNotice && (
@@ -692,12 +761,12 @@ export default function StoreOverview({
         </Paper>
       )}
 
-      <Paper withBorder radius="lg" p={{ base: 'sm', sm: 'md' }} className="tienda-panel">
+      <Paper withBorder radius="lg" p={{ base: 'sm', sm: 'md' }} className="tienda-panel tienda-overview-snapshot">
         <Stack gap="xs">
           <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-            <Text fw={600}>Store Snapshot</Text>
-            <Badge variant="light" radius="xl" color="yellow" leftSection={<IconSparkles size={12} />}>
-              Overview
+            <Text fw={700} className="tienda-section-heading">Your storefront, at a glance</Text>
+            <Badge variant="light" radius="sm" color="cobalt" leftSection={<IconSparkles size={12} />}>
+              Quick look
             </Badge>
           </Group>
           {descriptionText ? (
@@ -705,46 +774,43 @@ export default function StoreOverview({
               {descriptionText}
             </Text>
           ) : (
-            <Text c="dimmed">No description yet for this store.</Text>
+            <Text c="dimmed">Add a short introduction to help visitors feel at home.</Text>
           )}
           <SimpleGrid cols={{ base: 2, md: 4 }} spacing="sm">
             {overviewTiles.map((tile) => {
               const isEmpty = tile.value === 0;
               const routesToCreate = isAuthorized && isEmpty;
               const tileHref = routesToCreate ? tile.createHref : tile.listHref;
-              const actionLabel = routesToCreate ? 'Add' : '';
 
               return (
                 <Paper
                   key={tile.label}
                   withBorder
-                  radius="lg"
-                  p="sm"
+                  radius="md"
+                  p={{ base: 'sm', sm: 'md' }}
                   className="tienda-kpi-tile"
                   component="a"
                   href={tileHref}
-                  aria-label={`${tile.label}: ${actionLabel}`}
+                  aria-label={`${routesToCreate ? 'Create' : 'Browse'} ${tile.label}`}
+                  data-tone={overviewTileTones[tile.label]}
                   style={{
                     textDecoration: 'none',
                     opacity: 1,
                     cursor: 'pointer',
-                    minHeight: 76,
-                    borderLeft: `3px solid var(--mantine-color-${overviewTileColors[tile.label] || 'gray'}-4)`,
+                    minHeight: 112,
                   }}
                 >
                   <Group gap="xs" wrap="nowrap" justify="space-between" align="flex-start">
-                    <Group gap="xs" wrap="nowrap">
-                      <ThemeIcon variant="light" radius="xl" color={overviewTileColors[tile.label] || 'gray'}>
-                        <tile.icon size={14} />
-                      </ThemeIcon>
-                      <div>
-                        <Text fw={700} size="sm">{tile.value}</Text>
-                        <Text size="xs" c="dimmed"> {tile.value != 1 ? tile.label : tile.label.slice(0, -1)} </Text>
-                        <Text size="10px" tt="uppercase" fw={700} c="dimmed" style={{ letterSpacing: '0.08em' }}>
-                          {actionLabel}
-                        </Text>
-                      </div>
-                    </Group>
+                    <Stack gap={0}>
+                      <Text fw={800} className="tienda-kpi-count">{tile.value}</Text>
+                      <Text size="sm" fw={600}>{tile.label}</Text>
+                      <Text size="xs" c="dimmed" className="tienda-kpi-action">
+                        {routesToCreate ? 'Create the first one' : 'Open collection'}
+                      </Text>
+                    </Stack>
+                    <ThemeIcon variant="light" radius="sm" color={overviewTileColors[tile.label] || 'gray'} className="tienda-kpi-icon">
+                      <tile.icon size={16} />
+                    </ThemeIcon>
                   </Group>
                 </Paper>
               );
@@ -758,7 +824,7 @@ export default function StoreOverview({
               <Button
                 component={Link}
                 variant="light"
-                color="grape"
+                color="cobalt"
                 href={`/tienda/${store.slug}/snapshot`}
                 leftSection={<IconPhoto size={14} />}
                 size="xs"
@@ -821,7 +887,7 @@ export default function StoreOverview({
                 </Group>
               </Box>
             ) : (
-                <Text size="xs" c="dimmed">Add some in Snapshot.</Text>
+                <Text size="xs" c="dimmed">Add a few images in Media Snapshot to bring your storefront to life.</Text>
             )}
           </Stack>
 
@@ -842,7 +908,7 @@ export default function StoreOverview({
                     rel="noopener noreferrer"
                     variant="light"
                     size="xs"
-                    color="blue"
+                    color="babyBlue"
                     leftSection={<IconExternalLink size={11} />}
                   >
                     {link.label || link.url}
@@ -850,95 +916,21 @@ export default function StoreOverview({
                 ))}
               </Group>
             ) : (
-                <Text size="xs" c="dimmed">Add website, social, and external links.</Text>
+                <Text size="xs" c="dimmed">Add a website or social profile so visitors can find you elsewhere.</Text>
             )}
           </Stack>
         </Stack>
       </Paper>
 
-      <Group gap="xs" wrap="wrap">
-        <Button
-          component="a"
-          href={`/${currentStore.slug}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          leftSection={<IconExternalLink size={16} />}
-          variant="light"
-          style={{ background: '#E8EEFB', color: '#2547D0' }}
-        >
-          Visit store
-        </Button>
-        {isAuthorized && (
-          <>
-            <PublishConfirmModal
-              opened={publishModalOpen}
-              onClose={() => setPublishModalOpen(false)}
-              onConfirm={handleTogglePublish}
-              loading={isSavingStatus}
-              isPublishing={!isPublished}
-              contentType="store"
-            />
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Button variant="default" leftSection={<IconDots size={16} />}>
-                  Manage
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Store</Menu.Label>
-                <Menu.Item leftSection={<IconEdit size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/store`)}>
-                  Edit store details
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/snapshot`)}>
-                  Media snapshot
-                </Menu.Item>
-                <Menu.Item leftSection={<IconTag size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/categories`)}>
-                  Categories
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Label>Team &amp; visibility</Menu.Label>
-                <Menu.Item leftSection={<IconUsers size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/team`)}>
-                  Team
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={isPublished ? <IconWorldOff size={15} /> : <IconWorld size={15} />}
-                  onClick={() => setPublishModalOpen(true)}
-                  disabled={isSavingStatus}
-                >
-                  {isPublished ? 'Unpublish store' : 'Publish store'}
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Label>Commerce</Menu.Label>
-                <Menu.Item leftSection={<IconMessageCircle size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/crm`)}>
-                  Orders &amp; CRM
-                </Menu.Item>
-                <Menu.Item leftSection={<IconCreditCard size={15} />} onClick={() => router.push(`/tienda/${currentStore.slug}/payouts`)}>
-                  Payouts
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </>
-        )}
-      </Group>
-
       <Tabs value={activeTab} onChange={(value) => setActiveTab(value || 'latest')} keepMounted={false} className="tienda-overview-tabs">
-        <Tabs.List
-          style={{
-            overflowX: 'auto',
-            flexWrap: 'nowrap',
-            gap: 6,
-            padding: 8,
-            border: '1px solid rgba(15, 23, 42, 0.1)',
-            background: 'rgba(255, 255, 255, 0.76)',
-          }}
-        >
-          <Tabs.Tab value="latest" data-accent="yellow" style={{ flex: '0 0 auto', paddingInline: 14, paddingBlock: 11, borderRadius: 0 }}>
+        <Tabs.List>
+          <Tabs.Tab value="latest" data-accent="cobalt" style={{ flex: '0 0 auto', paddingInline: 14, paddingBlock: 11 }}>
             Latest content
           </Tabs.Tab>
-          <Tabs.Tab value="crm" data-accent="orange" style={{ flex: '0 0 auto', paddingInline: 14, paddingBlock: 11, borderRadius: 0 }}>
+          <Tabs.Tab value="crm" data-accent="sky" style={{ flex: '0 0 auto', paddingInline: 14, paddingBlock: 11 }}>
             Inbox
           </Tabs.Tab>
-          <Tabs.Tab value="payouts" data-accent="gray" style={{ flex: '0 0 auto', paddingInline: 14, paddingBlock: 11, borderRadius: 0 }}>
+          <Tabs.Tab value="payouts" data-accent="graphite" style={{ flex: '0 0 auto', paddingInline: 14, paddingBlock: 11 }}>
             Payouts
           </Tabs.Tab>
         </Tabs.List>
@@ -947,7 +939,7 @@ export default function StoreOverview({
           <Paper withBorder radius="lg" p="md" className="tienda-panel">
             <Stack gap="sm">
               <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-                <Text fw={600}><span className="accent-yellow">Content</span> Feed</Text>
+                <Text fw={700} className="tienda-section-heading">Recent work</Text>
                 <Group gap="xs" wrap="wrap">
                   {isAuthorized && (
                     <>
@@ -969,7 +961,7 @@ export default function StoreOverview({
                 />
               ) : (
                 <Text size="sm" c="dimmed">
-                  No content yet. Create your first article, page, product, or event.
+                  Your next story, page, product, or event can start here.
                 </Text>
               )}
             </Stack>

@@ -10,8 +10,15 @@ import { tiptapToStrapiBlocks } from '@/markket/richtext.transform';
 import ContentEditor from '@/app/components/ui/form.input.tiptap';
 import { useStore } from '../store.provider';
 import type { RichTextValue } from '@/markket/richtext';
-import { isValidTiendaSlug, readTiendaAuthToken, slugifyTiendaValue } from '@/markket/helpers.tienda';
 import CategorySelect from '../categories/category.select';
+import {
+  applyTiendaValidationIssues,
+  createTiendaRequestError,
+  isValidTiendaSlug,
+  readTiendaAuthToken,
+  slugifyTiendaValue,
+  TiendaRequestError,
+} from '@/markket/helpers.tienda';
 
 type BlogEditorFormProps = {
   storeSlug: string;
@@ -39,6 +46,17 @@ type BlogFormValues = {
   seoTitle: string;
   seoDescription: string;
   categoryDocumentId: string | null;
+};
+
+const BLOG_VALIDATION_FIELDS: Record<string, string> = {
+  title: 'title',
+  slug: 'slug',
+  content: 'content',
+  category: 'categoryDocumentId',
+  'seo.metatitle': 'seoTitle',
+  metatitle: 'seoTitle',
+  'seo.metadescription': 'seoDescription',
+  metadescription: 'seoDescription',
 };
 
 export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initial }: BlogEditorFormProps) {
@@ -120,6 +138,7 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
       return;
     }
 
+    form.clearErrors();
     const validation = form.validate();
     if (validation.hasErrors) {
       notifications.show({
@@ -177,7 +196,7 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
       console.log('[blog save] returned SEO.socialImage:', response?.data?.seo?.socialImage ?? 'missing in response');
 
       if (!response || (response?.status && response.status >= 400)) {
-        throw new Error(response?.message || `Server error: ${response?.status || 'unknown'}`);
+        throw createTiendaRequestError(response, `Server error: ${response?.status || 'unknown'}`);
       }
 
       let responseDocumentId = response?.data?.documentId || itemDocumentId || nextSlug;
@@ -223,8 +242,14 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
       router.replace(destination);
       router.refresh();
     } catch (error) {
+      if (error instanceof TiendaRequestError) {
+        applyTiendaValidationIssues(error.validationIssues, BLOG_VALIDATION_FIELDS, (field, message) => {
+          form.setFieldError(field, message);
+        });
+      }
+
       notifications.show({
-        title: 'Save failed',
+        title: error instanceof TiendaRequestError && error.validationIssues.length ? 'Please review these fields' : 'Save failed',
         message: error instanceof Error ? error.message : 'Could not save article.',
         color: 'red',
         autoClose: 8000,
@@ -271,11 +296,13 @@ export default function BlogEditorForm({ storeSlug, mode, itemDocumentId, initia
         minHeight={400}
         placeholder="Write your article content..."
       />
+      {form.errors.content && <Text size="xs" c="red">{form.errors.content}</Text>}
       <CategorySelect
         storeRef={storeRef}
         value={form.values.categoryDocumentId}
         onChange={(value) => form.setFieldValue('categoryDocumentId', value)}
         disabled={isSubmitting}
+        error={form.errors.categoryDocumentId}
       />
       <TextInput
         label="SEO Title"
