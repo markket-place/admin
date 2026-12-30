@@ -3,7 +3,6 @@ import { Product } from "@/markket/product";
 import ProductDisplay from '@/app/components/ui/product.display';
 import { Page } from "@/markket/page";
 import { notFound } from "next/navigation";
-import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import RelatedProducts from '@/app/components/ui/related.products';
 import { summarizePrices } from '@/markket/helpers.prices';
 import { extractRichTextImageUrl } from '@/markket/richtext.utils';
@@ -78,13 +77,6 @@ export default async function ProductDetailView({ slug, product_slug }: { slug: 
     <>
       <ProductDisplay product={product as Product} page={(page || mainPage) as Page} store={store} />
       <RelatedProducts slug={slug} products={otherProducts} category={currentProduct.category} />
-      <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-        <StoreCrosslinks
-          slug={slug}
-          store={store}
-          currentSection="products"
-        />
-      </div>
     </>
   );
 }

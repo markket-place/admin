@@ -17,14 +17,14 @@ type StoreSlidesGalleryProps = {
 };
 
 export default function StoreSlidesGallery({ slides, title }: StoreSlidesGalleryProps) {
-  const [selectedIndex, setSelectedIndex] = useState(slides.length > 1 ? 1 : 0);
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
   const selected = useMemo(() => slides[selectedIndex] || slides[0], [slides, selectedIndex]);
 
   useEffect(() => {
-    setSelectedIndex(slides.length > 1 ? 1 : 0);
+    setSelectedIndex(0);
   }, [slides]);
 
   const goPrevious = () => {
@@ -58,58 +58,59 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
     return null;
   }
 
+  const selectedAlt = /^(add|create)\s+(a\s+)?(new\s+)?slide(?:\s+\d+)?[.!]?$/i.test(selected.alt.trim())
+    ? `Image ${selectedIndex + 1}`
+    : selected.alt;
+
   return (
     <Stack
       gap="md"
+      id="store-gallery"
       style={{
-        borderRadius: 22,
-        padding: '14px',
-        background: 'linear-gradient(135deg, rgba(246,248,250,0.94) 0%, rgba(255,255,255,0.98) 52%, rgba(236,247,250,0.92) 100%)',
-        boxShadow: '0 12px 28px rgba(15, 23, 42, 0.06)',
+        border: `1px solid ${markketColors.neutral.gray}`,
+        borderTop: `4px solid ${markketColors.sections.about.main}`,
+        borderRadius: 8,
+        padding: 'clamp(14px, 3vw, 24px)',
+        background: markketColors.neutral.offWhite,
       }}
     >
       <Group justify="space-between" align="center">
         <Stack gap={2}>
           <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.about.main }}>
-            Gallery
+            Images
           </Text>
-          <Title order={2} fw={700} size="lg">{title || 'Slides'}</Title>
+          <Title order={2} fw={700} size="lg">{title || 'A closer look'}</Title>
         </Stack>
         <Text size="xs" c="dimmed" tt="uppercase" fw={700} style={{ letterSpacing: '0.08em' }}>
-          {selectedIndex + 1} / {slides.length}
+          {String(selectedIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
         </Text>
       </Group>
 
       <Paper
         withBorder
-        radius="xl"
+        radius="sm"
         p="sm"
         style={{
           borderColor: markketColors.neutral.gray,
-          background: 'white',
+          background: markketColors.neutral.white,
           overflow: 'hidden',
-          boxShadow: '0 10px 24px rgba(15,23,42,0.06)',
         }}
       >
         <UnstyledButton
           component="button"
-          tabIndex={0}
           onClick={() => {
             setLightboxOpen(true);
           }}
-          aria-label="Open full image"
+          aria-label={`Open full image: ${selectedAlt}`}
           style={{ display: 'block', width: '100%', pointerEvents: 'auto', background: 'transparent' }}
         >
           <Box
             style={{
-              height: 'clamp(220px, 38vw, 420px)',
-              borderRadius: 16,
-              backgroundImage: `url(${selected.src})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              height: 'clamp(220px, 38vw, 520px)',
+              overflow: 'hidden',
               touchAction: 'pan-y',
               pointerEvents: 'auto',
-              backgroundColor: 'rgba(94, 151, 196,0.08)',
+              backgroundColor: markketColors.warm.sand,
             }}
             onTouchStart={e => {
               onTouchStart(e);
@@ -120,19 +121,26 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
             onTouchEnd={e => {
               onTouchEnd();
             }}
-          />
+          >
+            <img
+              src={selected.src}
+              alt={selectedAlt}
+              decoding="async"
+              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          </Box>
         </UnstyledButton>
 
         <Group justify="space-between" align="center" mt="sm" gap="xs">
           <Text size="sm" c="dimmed" lineClamp={2} style={{ flex: 1 }}>
-            {selected.alt}
+            {selectedAlt}
           </Text>
           <Button
             size="md"
             variant="light"
             leftSection={<IconZoomIn size={16} />}
             onClick={() => setLightboxOpen(true)}
-            radius="xl"
+            radius="sm"
             style={{ minWidth: 44, minHeight: 36 }}
           >
             Full image
@@ -143,7 +151,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
       <Group justify="space-between" align="center" gap="xs">
         <ActionIcon
           variant="outline"
-          radius="xl"
+          radius="sm"
           size="xl"
           onClick={goPrevious}
           aria-label="Previous slide"
@@ -153,11 +161,11 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
           <IconChevronLeft size={24} />
         </ActionIcon>
         <Text size="xs" c="dimmed" tt="uppercase" fw={700} style={{ letterSpacing: '0.08em' }}>
-          Tap or swipe image
+          {slides.length > 1 ? 'Choose an image' : 'Store image'}
         </Text>
         <ActionIcon
           variant="outline"
-          radius="xl"
+          radius="sm"
           size="xl"
           onClick={goNext}
           aria-label="Next slide"
@@ -177,11 +185,11 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
               key={`${slide.key}-${index}`}
               onClick={() => setSelectedIndex(index)}
               style={{ flex: '0 0 auto' }}
-              aria-label={`Show slide ${index + 1}`}
+              aria-label={`Show image ${index + 1}: ${slide.alt}`}
             >
               <Paper
                 withBorder
-                radius="md"
+                radius="sm"
                 p={2}
                 style={{
                   borderColor: isActive ? markketColors.sections.about.main : markketColors.neutral.gray,
@@ -193,12 +201,18 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
                   style={{
                     width: 104,
                     height: 74,
-                    borderRadius: 8,
-                    backgroundImage: `url(${slide.src})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
+                    overflow: 'hidden',
                   }}
-                />
+                >
+                  <img
+                    src={slide.src}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </Box>
               </Paper>
             </UnstyledButton>
           );
@@ -211,7 +225,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
         centered
         withCloseButton
         size="90vw"
-        title={title || 'Slides'}
+        title={title || 'A closer look'}
         styles={{
           content: { background: '#05080f' },
           header: { background: '#05080f' },
@@ -225,19 +239,25 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
               position: 'relative',
               width: '100%',
               height: 'min(78vh, 860px)',
-              borderRadius: 12,
-              backgroundImage: `url(${selected.src})`,
-              backgroundSize: 'contain',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-              backgroundColor: '#0b1220',
+              overflow: 'hidden',
+              background: '#1e2126',
             }}
           >
+            <img
+              src={selected.src}
+              alt={selectedAlt}
+              style={{
+                display: 'block',
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+              }}
+            />
             {slides.length > 1 && (
               <>
                 <ActionIcon
                   variant="filled"
-                  radius="xl"
+                  radius="sm"
                   size="xl"
                   onClick={goPrevious}
                   aria-label="Previous slide"
@@ -254,7 +274,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
                 </ActionIcon>
                 <ActionIcon
                   variant="filled"
-                  radius="xl"
+                  radius="sm"
                   size="xl"
                   onClick={goNext}
                   aria-label="Next slide"
@@ -284,11 +304,11 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
               <IconChevronLeft size={18} />
             </ActionIcon>
             <Text c="white" size="sm" fw={600} ta="center" lineClamp={2} style={{ flex: 1, opacity: 0.95 }}>
-              {selected.alt}
+              {selectedAlt}
             </Text>
             <ActionIcon
               variant="light"
-              radius="xl"
+              radius="sm"
               size="lg"
               onClick={goNext}
               aria-label="Next slide"
@@ -312,7 +332,7 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
                   >
                     <Paper
                       withBorder
-                      radius="md"
+                      radius="sm"
                       p={2}
                       style={{
                         borderColor: isActive ? markketColors.sections.about.main : 'rgba(255,255,255,0.24)',
@@ -321,15 +341,17 @@ export default function StoreSlidesGallery({ slides, title }: StoreSlidesGallery
                       }}
                     >
                       <Box
-                        style={{
-                          width: 96,
-                          height: 64,
-                          borderRadius: 8,
-                          backgroundImage: `url(${slide.src})`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                        }}
-                      />
+                        style={{ width: 96, height: 64, overflow: 'hidden' }}
+                      >
+                        <img
+                          src={slide.src}
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          decoding="async"
+                          style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      </Box>
                     </Paper>
                   </UnstyledButton>
                 );

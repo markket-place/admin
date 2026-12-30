@@ -1,12 +1,13 @@
-import { Title, Text, Stack, Box, Paper, Group } from '@mantine/core';
-import { ReactNode } from 'react';
-import { Page } from '@/markket/page';
-import { hexToRgba, markketColors } from '@/markket/colors.config';
+import { Box, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import type { ReactNode } from 'react';
+import type { Page } from '@/markket/page';
+import { markketColors } from '@/markket/colors.config';
 
 interface StorePageHeaderProps {
   icon: ReactNode;
   title: string;
   description?: string;
+  eyebrow?: string;
   page?: Page;
   backgroundImage?: string;
   iconColor?: string;
@@ -16,118 +17,87 @@ export default function StorePageHeader({
   icon,
   title,
   description,
+  eyebrow,
   backgroundImage,
   iconColor = markketColors.sections.shop.main,
 }: StorePageHeaderProps) {
-  const hasCover = !!backgroundImage;
-  const tintSoft = hexToRgba(iconColor, 0.12);
-  const tintStrong = hexToRgba(iconColor, 0.26);
-  const tintSurface = hexToRgba(iconColor, 0.08);
-
   return (
     <Paper
-      radius="xl"
-      p={{ base: 'lg', md: 40 }}
+      radius="sm"
       mb={32}
+      withBorder
       style={{
-        position: 'relative',
         overflow: 'hidden',
-        minHeight: 220,
-        display: 'flex',
-        alignItems: 'flex-start',
-        background: `linear-gradient(145deg, ${tintSoft} 0%, rgba(255,255,255,0.98) 48%, rgba(245,246,247,0.96) 100%)`,
-        border: `1px solid ${markketColors.neutral.lightGray}`,
-        boxShadow: '0 14px 30px rgba(15,23,42,0.06)',
+        borderColor: markketColors.neutral.gray,
+        borderTop: `4px solid ${iconColor}`,
+        background: markketColors.neutral.offWhite,
       }}
     >
-      {hasCover && (
-        <>
-          <Box
-            style={{
-              position: 'absolute',
-              right: 12,
-              bottom: 12,
-              width: 'min(44%, 320px)',
-              height: '72%',
-              borderRadius: 18,
-              background: `url(${backgroundImage}) center/cover no-repeat`,
-              opacity: 0.42,
-            }}
-          />
-          <Box
-            style={{
-              position: 'absolute',
-              right: 12,
-              bottom: 12,
-              width: 'min(44%, 320px)',
-              height: '72%',
-              borderRadius: 18,
-              background: `linear-gradient(160deg, rgba(255,255,255,0.12) 0%, ${tintStrong} 100%)`,
-            }}
-          />
-        </>
-      )}
-
-      <Box
-        style={{
-          position: 'absolute',
-          top: -50,
-          right: -50,
-          width: 200,
-          height: 200,
-          borderRadius: '50%',
-          background: tintSurface,
-          pointerEvents: 'none',
-        }}
-      />
-
-      <Stack
-        align="flex-start"
-        gap="sm"
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          width: hasCover ? 'min(100%, 620px)' : '100%',
-          paddingTop: 4,
-        }}
-      >
-        <Box
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 14,
-            background: `${iconColor}1f`,
-            border: `1px solid ${iconColor}33`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: iconColor,
-          }}
+      <SimpleGrid cols={{ base: 1, md: backgroundImage ? 2 : 1 }} spacing={0}>
+        <Stack
+          gap="md"
+          justify="center"
+          p={{ base: 'lg', md: 36 }}
+          style={{ minHeight: 220 }}
         >
-          {icon}
-        </Box>
+          <Group gap="sm" wrap="nowrap">
+            <Box
+              aria-hidden="true"
+              style={{
+                width: 48,
+                height: 48,
+                flex: '0 0 auto',
+                display: 'grid',
+                placeItems: 'center',
+                border: `1px solid ${iconColor}55`,
+                background: `${iconColor}14`,
+                color: iconColor,
+              }}
+            >
+              {icon}
+            </Box>
+            {eyebrow && <Text className="store-footer-eyebrow">{eyebrow}</Text>}
+          </Group>
 
-        <Title
-          order={1}
-          ta="left"
-          c={markketColors.neutral.charcoal}
-          style={{ fontSize: 'clamp(1.45rem, 4vw, 2.25rem)', fontWeight: 750, lineHeight: 1.2 }}
-        >
-          {title}
-        </Title>
-
-        {description && (
-          <Text
-            size="sm"
-            ta="left"
-            maw={hasCover ? 540 : 620}
-            c={markketColors.neutral.darkGray}
-            style={{ lineHeight: 1.6 }}
+          <Title
+            order={1}
+            c={markketColors.neutral.charcoal}
+            style={{
+              maxWidth: '18ch',
+              fontSize: 'clamp(1.8rem, 4vw, 3rem)',
+              fontWeight: 750,
+              lineHeight: 1.05,
+              letterSpacing: '-0.045em',
+            }}
           >
-            {description}
-          </Text>
+            {title}
+          </Title>
+
+          {description && (
+            <Text size="md" maw={620} c={markketColors.neutral.darkGray} style={{ lineHeight: 1.7 }}>
+              {description}
+            </Text>
+          )}
+        </Stack>
+
+        {backgroundImage && (
+          <Box
+            style={{
+              minHeight: 240,
+              borderLeft: `1px solid ${markketColors.neutral.gray}`,
+              background: markketColors.warm.sand,
+            }}
+          >
+            <img
+              src={backgroundImage}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              style={{ display: 'block', width: '100%', height: '100%', minHeight: 240, objectFit: 'cover' }}
+            />
+          </Box>
         )}
-      </Stack>
+      </SimpleGrid>
     </Paper>
   );
 }

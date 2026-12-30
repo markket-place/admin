@@ -15,9 +15,8 @@ import { subDays, format, } from 'date-fns';
 import './events.css';
 import { Metadata } from "next";
 
-function createPicsumImageUrl(seed: string, width: number, height: number) {
-  const safeSeed = encodeURIComponent(seed || 'markket');
-  return `https://picsum.photos/seed/${safeSeed}/${width}/${height}?grayscale&blur=1`;
+function getMonogram(value?: string) {
+  return value?.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'M';
 }
 
 const getStoreCached = cache((slug: string) => strapiClient.getStore(slug));
@@ -101,8 +100,8 @@ export async function generateMetadata({ params }: EventsPageProps): Promise<Met
     defaultTitle: 'Events',
     defaultDescription:
       upcomingCount > 0
-        ? `Join us for ${upcomingCount} upcoming events: ${eventNames?.slice(0, 3).join(', ')}${eventNames?.length > 3 ? ' and more' : ''}.`
-        : 'Discover our events, workshops, and gatherings.',
+        ? `See ${upcomingCount} upcoming ${upcomingCount === 1 ? 'event' : 'events'}: ${eventNames?.slice(0, 3).join(', ')}${eventNames?.length > 3 ? ' and more' : ''}.`
+        : 'See upcoming dates and event details.',
     keywords: ['events', 'calendar', 'workshops', 'meetups', ...eventNames?.slice(0, 5)],
   });
 };
@@ -148,8 +147,9 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
       <Stack gap="xl">
         <StorePageHeader
           icon={<IconCalendar size={48} />}
+          eyebrow="Calendar"
           title={eventPage?.title || `${store?.title} Events`}
-          description={eventPage?.seo?.metaDescription || `Upcoming gatherings, launches, and calendar moments from ${store?.title || 'this store'}.`}
+          description={eventPage?.seo?.metaDescription || `Dates and events from ${store?.title || 'this business'}.`}
           page={eventPage}
           backgroundImage={eventPage?.seo?.socialImage?.url || store?.seo?.socialImage?.url || store?.cover?.url}
           iconColor={markketColors.sections.events.main}
@@ -169,7 +169,7 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
                       border: `1px solid ${markketColors.sections.events.main}44`,
                     }}
                   >
-                    {upcomingEvents.meta?.pagination?.total} Upcoming
+                    {upcomingEvents.meta?.pagination?.total} Upcoming {upcomingEvents.meta?.pagination?.total === 1 ? 'event' : 'events'}
                   </Badge>
                 </Group>
 
@@ -177,11 +177,6 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
                   {(upcomingEvents?.data as Event[])?.map((event) => {
                     const contentImage = extractRichTextImageUrl(event.description);
                     const image = contentImage || event.thumbnail?.url || event.seo?.socialImage?.url || event.slides?.[0]?.url;
-                    const fallbackImage = createPicsumImageUrl(
-                      [event.name, event.slug, slug].filter(Boolean).join('-') || event.id?.toString() || 'event',
-                      1200,
-                      675,
-                    );
                     const excerpt = getEventExcerpt(event.description);
                     const locationLabel = getEventListLocationLabel(event);
 
@@ -209,31 +204,26 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
                               style={{
                                 width: '100%',
                                 height: 200,
-                                backgroundImage: `url(${image})`,
-                                backgroundSize: 'cover',
-                                backgroundPosition: 'center',
+                                overflow: 'hidden',
                                 position: 'relative',
                               }}
                             >
-                              <></>
+                              <img src={image} alt={event.name} loading="lazy" decoding="async" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
                             </Box>
                           ) : (
                             <Box
                               style={{
                                 width: '100%',
                                 height: 200,
-                                  background: `url(${fallbackImage}) center/cover no-repeat`,
-                                  position: 'relative',
-                                }}
-                              >
-                                <Box
-                                  style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    background: 'linear-gradient(180deg, rgba(2, 6, 23, 0.06) 0%, rgba(2, 6, 23, 0.38) 100%)',
-                                  }}
-                                />
-                              </Box>
+                                display: 'grid',
+                                placeItems: 'center',
+                                background: markketColors.sections.events.light,
+                              }}
+                            >
+                              <Text aria-hidden="true" fw={800} style={{ color: markketColors.sections.events.main, fontSize: 'clamp(4rem, 10vw, 7rem)', letterSpacing: '-0.08em' }}>
+                                {getMonogram(event.name)}
+                              </Text>
+                            </Box>
                           )}
 
                           <Stack gap="sm" p="lg" style={{ flex: 1 }}>
@@ -314,11 +304,6 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
                   {(pastEvents?.data as Event[]).map((event) => {
                     const contentImage = extractRichTextImageUrl(event.description);
                     const image = contentImage || event.thumbnail?.url || event.seo?.socialImage?.url || event.slides?.[0]?.url;
-                    const fallbackImage = createPicsumImageUrl(
-                      [event.name, event.slug, slug, 'past'].filter(Boolean).join('-') || event.id?.toString() || 'event',
-                      1200,
-                      675,
-                    );
                     const excerpt = getEventExcerpt(event.description);
                     const locationLabel = getEventListLocationLabel(event);
 
@@ -347,13 +332,11 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
                               style={{
                                 width: '100%',
                                 height: 200,
-                                backgroundImage: `url(${image})`,
-                                backgroundSize: 'cover',
-                                backgroundPosition: 'center',
+                                overflow: 'hidden',
                                 position: 'relative',
-                                filter: 'grayscale(40%)',
                               }}
                             >
+                              <img src={image} alt={event.name} loading="lazy" decoding="async" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(40%)' }} />
                               <Badge
                                 color="gray"
                                 size="sm"
@@ -371,19 +354,16 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
                               style={{
                                 width: '100%',
                                 height: 200,
-                                  background: `url(${fallbackImage}) center/cover no-repeat`,
-                                  position: 'relative',
-                                  filter: 'grayscale(1)',
-                                }}
-                              >
-                                <Box
-                                  style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    background: 'linear-gradient(180deg, rgba(2, 6, 23, 0.06) 0%, rgba(2, 6, 23, 0.42) 100%)',
-                                  }}
-                                />
-                              </Box>
+                                display: 'grid',
+                                placeItems: 'center',
+                                background: markketColors.neutral.lightGray,
+                                filter: 'grayscale(1)',
+                              }}
+                            >
+                              <Text aria-hidden="true" fw={800} style={{ color: markketColors.neutral.mediumGray, fontSize: 'clamp(4rem, 10vw, 7rem)', letterSpacing: '-0.08em' }}>
+                                {getMonogram(event.name)}
+                              </Text>
+                            </Box>
                           )}
 
                           <Stack gap="sm" p="lg" style={{ flex: 1 }}>
@@ -446,10 +426,7 @@ export default async function StoreEventsPage({ params }: EventsPageProps) {
               }}
             >
             <Text size="lg" c={markketColors.neutral.mediumGray}>
-                No events are scheduled yet.
-              </Text>
-              <Text size="sm" c={markketColors.neutral.mediumGray} mt={6}>
-                Check back soon for workshops, launches, and community meetups.
+              There are no events scheduled right now.
             </Text>
           </Paper>
         )}

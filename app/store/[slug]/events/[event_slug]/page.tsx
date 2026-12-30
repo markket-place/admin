@@ -9,7 +9,6 @@ import EventSchedule from "@/app/components/events/event.schedule.client";
 import RSVPModal from "@/app/components/events/event.rsvp.modal";
 import Markdown from "@/app/components/ui/page.markdown";
 import RelatedEvents from '@/app/components/ui/related.events';
-import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import StorePageHeader from '@/app/components/ui/store.page.header';
 import { IconCalendarEvent } from '@tabler/icons-react';
 import { markketColors } from '@/markket/colors.config';
@@ -162,6 +161,7 @@ export default async function StoreEventPage({ params }: EventsPageProps) {
       <Stack gap="xl">
         <StorePageHeader
           icon={<IconCalendarEvent size={48} />}
+          eyebrow="Event"
           title={event?.name || `${store?.title} Event`}
           description={excerpt || `Event details for ${store?.title || 'this store'}.`}
           backgroundImage={event?.seo?.socialImage?.url || event?.thumbnail?.url || store?.cover?.url}
@@ -262,11 +262,6 @@ export default async function StoreEventPage({ params }: EventsPageProps) {
         </SimpleGrid>
 
         <RelatedEvents slug={slug} events={relatedEvents} category={event.category} />
-        <StoreCrosslinks
-          slug={slug}
-          store={store}
-          currentSection="events"
-        />
       </Stack>
     </Container>
   );

@@ -37,6 +37,10 @@
 
 ## 2026
 
+### 0.15.2
+
+- [x] storefront: ui improvements
+
 ### 0.15.1
 
 - [x] storefront: show categories on /home and /products only when they contain published products, articles, or events; keep article/event-only categories discoverable

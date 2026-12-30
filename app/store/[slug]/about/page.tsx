@@ -10,8 +10,6 @@ import { Metadata } from "next";
 import StorePageHeader from '@/app/components/ui/store.page.header';
 import PageContent from '@/app/components/ui/page.content';
 import { markketColors } from '@/markket/colors.config';
-import { StoreTabs } from '@/app/components/ui/store.tabs';
-import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import { cache } from 'react';
 
 const getStoreCached = cache((slug: string) => strapiClient.getStore(slug));
@@ -67,6 +65,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
     <Container size="lg" py="xl">
       <StorePageHeader
         icon={<IconInfoCircle size={48} />}
+        eyebrow="About"
         title={aboutPage?.title || `About ${store.seo?.metaTitle || store?.title}`}
         description={aboutPage?.seo?.metaDescription || store.seo?.metaDescription}
         page={aboutPage}
@@ -75,10 +74,6 @@ export default async function AboutPage({ params }: AboutPageProps) {
       />
 
       <Stack gap="xl">
-        {store?.urls?.length > 0 && (
-          <StoreTabs urls={store.urls} basePath={`/${slug}`} />
-        )}
-
         <PageContent params={{ page: aboutPage }} />
 
         <Group justify="space-between" align="center" gap="sm" wrap="wrap">
@@ -119,15 +114,6 @@ export default async function AboutPage({ params }: AboutPageProps) {
           </Stack>
         )}
 
-        <StoreCrosslinks
-          slug={slug}
-          store={store}
-          currentSection="about"
-          items={customPages.slice(0, 4).map((page) => ({
-            href: `/${slug}/about/${page.slug}`,
-            label: page.title || page.slug,
-          }))}
-        />
       </Stack>
     </Container>
   );

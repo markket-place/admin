@@ -7,7 +7,6 @@ import { strapiClient } from '@/markket/api.strapi';
 import { Article } from '@/markket/article';
 import { generateSEOMetadata } from '@/markket/metadata';
 import PageContent from '@/app/components/ui/page.content';
-import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import RelatedArticles from '@/app/components/ui/related.articles';
 import { notFound } from 'next/navigation';
 import LightboxImage from '@/app/components/ui/lightbox.image';
@@ -189,14 +188,6 @@ export default async function BlogPostPageContainer({
       </Container>
 
       <RelatedArticles slug={slug} posts={relatedPosts} category={post.category} />
-
-      <Container size="lg" pb="xl">
-        <StoreCrosslinks
-          slug={slug}
-          store={store}
-          currentSection="blog"
-        />
-      </Container>
     </>
   );
 };
