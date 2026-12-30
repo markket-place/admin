@@ -215,7 +215,6 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
   const trackingCode = latestShipment?.trackingCode || latestShipment?.tracking_code || '';
   const trackingLink = latestShipment?.trackingLink || latestShipment?.tracking_link || '';
   const shipmentStatus = latestShipment?.shipment_status || '';
-  const sentWithoutTracking = Boolean(latestShipment?.sent_without_tracking && !trackingLink);
 
   return (
     <>
@@ -291,9 +290,6 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
             <Stack gap={6}>
               <Group justify="space-between" align="center" wrap="wrap">
                 <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.08em' }}>Shipping</Text>
-                {sentWithoutTracking && (
-                  <Badge size="xs" variant="light" color="violet">Sent without tracking</Badge>
-                )}
               </Group>
               {latestShipment ? (
                 <>
@@ -310,11 +306,7 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
                   ) : trackingCode ? (
                     <Text size="sm" c="dimmed">Tracking code · {trackingCode}</Text>
                   ) : (
-                    <Text size="sm" c="dimmed">
-                      {sentWithoutTracking
-                        ? 'This shipment went out without a tracking link.'
-                        : 'No tracking link added yet.'}
-                    </Text>
+                    <Text size="sm" c="dimmed">No tracking details have been added yet.</Text>
                   )}
                 </>
               ) : (

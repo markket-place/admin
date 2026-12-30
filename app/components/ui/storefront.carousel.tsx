@@ -5,6 +5,7 @@ import { Box, Text, Group, ActionIcon, Stack, rem } from '@mantine/core';
 import { IconArrowRight, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import Link from 'next/link';
 import { Store } from '@/markket/store.d';
+import { prioritizeImageRichStores } from '@/app/components/stores/card';
 import { markketColors } from '@/markket/colors.config';
 
 const pickImg = (...urls: Array<string | undefined | null>): string | undefined =>
@@ -27,8 +28,9 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
 
   if (!stores.length) return null;
 
-  const featured = stores[selectedIdx];
-  const progress = ((selectedIdx + 1) / stores.length) * 100;
+  const prioritizedStores = prioritizeImageRichStores(stores);
+  const featured = prioritizedStores[selectedIdx];
+  const progress = ((selectedIdx + 1) / prioritizedStores.length) * 100;
   const coverUrl = pickImg(
     featured?.cover?.formats?.large?.url,
     featured?.cover?.formats?.medium?.url,
@@ -122,7 +124,7 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
                 padding: '4px 10px',
               }}
             >
-              {fmt(selectedIdx + 1)} / {fmt(stores.length)}
+              {fmt(selectedIdx + 1)} / {fmt(prioritizedStores.length)}
             </Text>
           </Box>
 
@@ -204,7 +206,7 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
                   textTransform: 'uppercase',
                 }}
               >
-                {fmt(selectedIdx + 1)} of {stores.length} stores
+                {fmt(selectedIdx + 1)} of {prioritizedStores.length} stores
               </Text>
               <Group gap={6} wrap="nowrap">
                 <ActionIcon
@@ -242,7 +244,7 @@ export function StorefrontCarousel({ stores }: StorefrontCarouselProps) {
                 scrollbarWidth: 'none',
               }}
             >
-              {stores.map((store, idx) => {
+              {prioritizedStores.map((store, idx) => {
                 const isActive = idx === selectedIdx;
                 const thumbUrl = pickImg(
                   store?.cover?.formats?.thumbnail?.url,

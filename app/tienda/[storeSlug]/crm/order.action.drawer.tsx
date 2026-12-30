@@ -68,7 +68,6 @@ export type Shipment = {
   shipped_at?: string;
   estimated_delivery?: string;
   shipping_cost?: number | string;
-  sent_without_tracking?: boolean;
   mark_order_shipped?: boolean;
   attributes?: Shipment;
 };
@@ -91,7 +90,6 @@ function hasShipmentData(ship: Shipment): boolean {
     || ship.shippingCost !== undefined
     || ship.shipped_at
     || ship.estimated_delivery
-    || ship.sent_without_tracking,
   );
 }
 
@@ -176,7 +174,6 @@ export default function OrderActionDrawer({
   const [carrier, setCarrier] = useState('');
   const [trackingCode, setTrackingCode] = useState('');
   const [trackingLink, setTrackingLink] = useState('');
-  const [sentWithoutTracking, setSentWithoutTracking] = useState(false);
   const [shipmentStatus, setShipmentStatus] = useState('in_transit');
   const [markShipped, setMarkShipped] = useState(false);
   const [shippedDate, setShippedDate] = useState('');
@@ -192,7 +189,6 @@ export default function OrderActionDrawer({
     setCarrier('');
     setTrackingCode('');
     setTrackingLink('');
-    setSentWithoutTracking(false);
     setShipmentStatus('in_transit');
     setShippedDate('');
     setEstimatedDelivery('');
@@ -207,7 +203,6 @@ export default function OrderActionDrawer({
     if (ship.carrier) setCarrier(ship.carrier);
     setTrackingCode(ship.trackingCode || ship.tracking_code || '');
     setTrackingLink(ship.trackingLink || ship.tracking_link || '');
-    setSentWithoutTracking(Boolean(ship.sent_without_tracking));
     if (ship.shipment_status) setShipmentStatus(ship.shipment_status);
     const savedShippedDate = ship.shippedDate || ship.shipped_at;
     const savedEstimatedDelivery = ship.estimatedDeliveryDate || ship.estimated_delivery;
@@ -303,10 +298,9 @@ export default function OrderActionDrawer({
   const canMarkShipped = localOrderStatus === 'paid';
   const isCompleted = localOrderStatus === 'complete';
   const latestShipment = shipments[0];
-  const isSentWithoutTracking = Boolean(
-    latestShipment?.sent_without_tracking
-    && !(latestShipment.trackingLink || latestShipment.tracking_link),
-  );
+  const latestTrackingCode = latestShipment?.trackingCode || latestShipment?.tracking_code || '';
+  const latestTrackingLink = latestShipment?.trackingLink || latestShipment?.tracking_link || '';
+  const hasNoTrackingDetails = Boolean(latestShipment && !latestTrackingCode && !latestTrackingLink);
 
   const handleStatusChange = async (nextStatus: string | null) => {
     if (!nextStatus || !orderUuid || !token || nextStatus === localOrderStatus) return;
@@ -413,7 +407,6 @@ export default function OrderActionDrawer({
             carrier,
             trackingCode,
             trackingLink,
-            sent_without_tracking: sentWithoutTracking,
             shipment_status: shipmentStatus,
             mark_order_shipped: markShipped,
             shippedDate: shippedDate || undefined,
@@ -438,7 +431,6 @@ export default function OrderActionDrawer({
         carrier,
         trackingCode,
         trackingLink,
-        sent_without_tracking: sentWithoutTracking,
         shipment_status: shipmentStatus,
         shippedDate: shippedDate || undefined,
         estimatedDeliveryDate: estimatedDelivery || undefined,
@@ -486,7 +478,6 @@ export default function OrderActionDrawer({
             carrier: ship.carrier,
             trackingCode: ship.trackingCode || ship.tracking_code,
             trackingLink: ship.trackingLink || ship.tracking_link,
-            sent_without_tracking: ship.sent_without_tracking,
             shipment_status: nextStatus,
             shippedDate: ship.shippedDate || ship.shipped_at,
             estimatedDeliveryDate: ship.estimatedDeliveryDate || ship.estimated_delivery,
@@ -517,10 +508,7 @@ export default function OrderActionDrawer({
       const res = await fetch(`/api/crm/orders/${encodeURIComponent(orderUuid)}/notify`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          sent_without_tracking: isSentWithoutTracking,
-          tracking_link: latestShipment?.trackingLink || latestShipment?.tracking_link || '',
-        }),
+        body: JSON.stringify({ tracking_link: latestTrackingLink }),
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
@@ -590,12 +578,6 @@ export default function OrderActionDrawer({
         checked={markShipped}
         disabled={!canMarkShipped}
         onChange={(e) => setMarkShipped(e.currentTarget.checked)}
-      />
-      <Checkbox
-        label="Sent without tracking"
-        description="Use this when the parcel went out without a tracking link, so the API can send the right buyer update."
-        checked={sentWithoutTracking}
-        onChange={(e) => setSentWithoutTracking(e.currentTarget.checked)}
       />
       {shipmentError && <Text size="xs" c="red">{shipmentError}</Text>}
       {shipmentNotice && <Text size="xs" c="teal">{shipmentNotice}</Text>}
@@ -840,8 +822,8 @@ export default function OrderActionDrawer({
                 <Stack gap="xs">
                   {savedSinceNotify ? (
                     <Alert color="teal" variant="light" title="Shipping saved">
-                      {isSentWithoutTracking
-                        ? 'This shipment was sent without tracking. Send the buyer a shipping update?'
+                      {hasNoTrackingDetails
+                        ? 'No tracking details are saved for this shipment. Send the buyer an update with the information available?'
                         : 'Order shipping was updated. Let the buyer know about the latest details?'}
                     </Alert>
                   ) : (
@@ -858,7 +840,7 @@ export default function OrderActionDrawer({
                     onClick={handleNotify}
                   >
                     {savedSinceNotify
-                      ? (isSentWithoutTracking ? 'Send shipping update' : 'Notify buyer')
+                      ? (hasNoTrackingDetails ? 'Send shipping update' : 'Notify buyer')
                       : 'Resend last email'}
                   </Button>
                 </Stack>

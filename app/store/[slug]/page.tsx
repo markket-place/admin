@@ -11,6 +11,8 @@ import type { Article } from '@/markket/article';
 import type { Event } from '@/markket/event';
 import type { Page } from '@/markket/page';
 import type { Category } from '@/markket/category';
+import { categoryHasPublishedContent } from '@/markket/helpers.categories';
+import { isPublished } from '@/markket/helpers.publication';
 import { cache } from 'react';
 import './storefront-rails.css';
 import StorefrontHome from '@/app/components/storefront.home.page';
@@ -79,23 +81,6 @@ function toAbsoluteUrl(path?: string): string | undefined {
   const base = (process.env.NEXT_PUBLIC_MARKKETPLACE_URL || markketplace.markket_url || '').replace(/\/$/, '');
   if (!base) return path;
   return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
-}
-
-function isPublishedEntry(entry: {
-  publishedAt?: string | null;
-  tiendaPublication?: { visibleStatus?: string | null };
-} | null | undefined) {
-  const visibleStatus = entry?.tiendaPublication?.visibleStatus;
-
-  if (visibleStatus) {
-    return visibleStatus === 'published';
-  }
-
-  if (typeof entry?.publishedAt === 'string') {
-    return entry.publishedAt.length > 0;
-  }
-
-  return true;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -248,10 +233,11 @@ export default async function StorePage({
   const eventsToDisplay = upcomingEvents.length > 0 ? upcomingEvents : pastEvents;
   const isShowingPastOnly = upcomingEvents.length === 0 && pastEvents.length > 0;
   const pages = (pagesResponse?.data || []) as Page[];
-  const categories = (categoriesResponse?.data || []) as Category[];
-  const publishedProducts = products.filter((item) => isPublishedEntry(item));
-  const publishedPosts = posts.filter((item) => isPublishedEntry(item));
-  const publishedPages = pages.filter((item) => isPublishedEntry(item));
+  const categories = ((categoriesResponse?.data || []) as Category[])
+    .filter(categoryHasPublishedContent);
+  const publishedProducts = products.filter((item) => isPublished(item));
+  const publishedPosts = posts.filter((item) => isPublished(item));
+  const publishedPages = pages.filter((item) => isPublished(item));
   const slides = (store?.slides || [])
     .map((slide) => ({
       src: imageOrFallback(slide?.formats?.large?.url, slide?.formats?.medium?.url, slide?.formats?.small?.url, slide?.url),
@@ -486,15 +472,18 @@ export default async function StorePage({
 
   const categoryRails = categories
     .map((category) => ({
-      category,
-      products: publishedProducts.filter((product) => {
-        const productCategory = product.category;
-        if (!productCategory) return false;
-        if (category.documentId && productCategory.documentId) {
-          return productCategory.documentId === category.documentId;
-        }
-        return productCategory.slug === category.slug;
-      }),
+      category: {
+        documentId: category.documentId,
+        name: category.name,
+        slug: category.slug,
+      },
+      products: (category.products || [])
+        .filter((product) => isPublished(product))
+        .filter((product) => {
+          const productStoreSlugs = product.stores?.map((productStore) => productStore.slug).filter(Boolean);
+          return !productStoreSlugs?.length || productStoreSlugs.includes(slug);
+        })
+        .sort((a, b) => Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || '')),
     }))
     .filter((rail) => rail.products.length > 0);
   const uncategorizedProducts = publishedProducts.filter((product) => !product.category);
@@ -527,7 +516,7 @@ export default async function StorePage({
       shouldShowEmptyLaunchState={shouldShowEmptyLaunchState}
       sectionLinks={sectionLinks}
       productsCount={Math.max(visibilityCounts?.products_count || 0, publishedProducts.length)}
-      categories={categories}
+      categories={categories.map(({ documentId, name, slug }) => ({ documentId, name, slug }))}
       categoryRails={categoryRails}
       uncategorizedProducts={uncategorizedProducts}
     />

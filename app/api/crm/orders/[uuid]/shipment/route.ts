@@ -27,8 +27,6 @@ type ShipmentPayload = {
   estimatedDelivery?: string;
   shipping_cost?: number | string;
   shippingCost?: number | string;
-  sent_without_tracking?: boolean;
-  sentWithoutTracking?: boolean;
 };
 
 function toError(message: string, status: number) {
@@ -116,9 +114,8 @@ export async function POST(
     const shippedAt = (body.shippedDate || body.shipped_at || body.shipped_date || '').trim();
     const estimatedDelivery = (body.estimatedDeliveryDate || body.estimated_delivery || body.estimatedDelivery || '').trim();
     const shippingCost = body.shipping_cost ?? body.shippingCost;
-    const sentWithoutTracking = body.sent_without_tracking ?? body.sentWithoutTracking;
 
-    if (!carrier && !trackingCode && !trackingLink && !shipmentStatus && !markOrderShipped && sentWithoutTracking !== true) {
+    if (!carrier && !trackingCode && !trackingLink && !shipmentStatus && !markOrderShipped) {
       return toError('Provide at least one shipment field (carrier, tracking code, status…).', 400);
     }
 
@@ -136,7 +133,6 @@ export async function POST(
     if (shippingCost !== undefined && shippingCost !== '') {
       payload.shippingCost = typeof shippingCost === 'string' ? Number(shippingCost) : shippingCost;
     }
-    if (typeof sentWithoutTracking === 'boolean') payload.sent_without_tracking = sentWithoutTracking;
 
     const upstreamUrl = new URL(`/api/orders/${encodeURIComponent(uuid)}/shipment`, markketplace.api);
     const upstreamResponse = await fetch(upstreamUrl, {

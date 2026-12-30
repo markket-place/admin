@@ -16,7 +16,6 @@ type Shipment = {
   shippedDate?: string;
   estimatedDeliveryDate?: string;
   shippingCost?: number | string;
-  sent_without_tracking?: boolean;
   shipped_at?: string;
   estimated_delivery?: string;
   shipping_cost?: number | string;
@@ -34,7 +33,6 @@ function hasShipmentData(ship: Shipment): boolean {
     || ship.shippedDate
     || ship.estimatedDeliveryDate
     || ship.shippingCost !== undefined
-    || ship.sent_without_tracking
     || ship.shipped_at
     || ship.estimated_delivery,
   );
@@ -122,9 +120,9 @@ export default function ShipmentCard({ orderUuid }: { orderUuid: string }) {
               Track shipment
             </Anchor>
           )}
-          {!link && latest.sent_without_tracking && (
+          {!link && !code && (
             <Text size="sm" c="dimmed">
-              Your order is on its way; this shipment doesn’t include a tracking link.
+              No tracking details have been added for this shipment.
             </Text>
           )}
           <Group gap="lg">

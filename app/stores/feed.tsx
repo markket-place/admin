@@ -5,6 +5,7 @@ import { Button, Center, Group, Loader, Stack, Text } from '@mantine/core';
 import { IconArrowDown } from '@tabler/icons-react';
 import type { Store } from '@/markket/store.d';
 import StoreGrid from '@/app/components/stores/grid';
+import { prioritizeImageRichStores } from '@/app/components/stores/card';
 import { strapiClient } from '@/markket/api.strapi';
 import { markketColors } from '@/markket/colors.config';
 
@@ -15,7 +16,7 @@ interface StoresFeedProps {
 }
 
 export default function StoresFeed({ initialStores, initialHasMore, pageSize }: StoresFeedProps) {
-  const [stores, setStores] = useState<Store[]>(initialStores);
+  const [stores, setStores] = useState<Store[]>(() => prioritizeImageRichStores(initialStores));
   const [page, setPage] = useState(2);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -29,17 +30,31 @@ export default function StoresFeed({ initialStores, initialHasMore, pageSize }: 
     try {
       const response = await strapiClient.getStores(
         { page, pageSize },
-        { filters: {}, sort: 'is_active:desc,updatedAt:desc' },
+        {
+          filters: {
+            $or: [
+              { is_headless: { $eq: false } },
+              { is_headless: { $null: true } },
+            ],
+          },
+          sort: 'is_active:desc,updatedAt:desc',
+        },
       );
 
       const nextStores = (response?.data || []) as Store[];
       const total = response?.meta?.pagination?.total ?? 0;
+      const pageCount = response?.meta?.pagination?.pageCount;
+      const hasNextPage = nextStores.length > 0
+        && (pageCount !== undefined ? page < pageCount : page * pageSize < total);
 
       setStores((prev) => {
-        const merged = [...prev, ...nextStores];
-        setHasMore(merged.length < total);
+        const merged = prioritizeImageRichStores([
+          ...prev,
+          ...nextStores.filter((store) => !store.is_active),
+        ]);
         return merged;
       });
+      setHasMore(hasNextPage);
 
       setPage((current) => current + 1);
     } catch {
@@ -68,7 +83,7 @@ export default function StoresFeed({ initialStores, initialHasMore, pageSize }: 
     return () => observer.disconnect();
   }, [loadMore]);
 
-  if (stores.length === 0) {
+  if (stores.length === 0 && !hasMore && !loading) {
     return (
       <Center py={80}>
         <Text c="dimmed">No stores yet. Check back soon.</Text>
@@ -78,7 +93,7 @@ export default function StoresFeed({ initialStores, initialHasMore, pageSize }: 
 
   return (
     <Stack gap="lg">
-      <StoreGrid stores={stores} />
+      {stores.length > 0 && <StoreGrid stores={stores} />}
 
       <div ref={sentinelRef} style={{ height: 1 }} />
 

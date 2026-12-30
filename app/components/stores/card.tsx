@@ -12,6 +12,25 @@ export interface StoreCardProps {
   featured?: boolean;
 }
 
+export function prioritizeImageRichStores(stores: Store[]): Store[] {
+  return stores
+    .map((store, index) => {
+      const hasImage = Boolean(
+        store.cover?.formats?.small?.url
+        || store.cover?.formats?.thumbnail?.url
+        || store.cover?.url
+        || store.logo?.formats?.small?.url
+        || store.logo?.formats?.thumbnail?.url
+        || store.logo?.url
+        || store.seo?.socialImage?.formats?.small?.url
+        || store.seo?.socialImage?.url,
+      );
+      return { store, index, imagePriority: hasImage ? 0 : 1 };
+    })
+    .sort((a, b) => a.imagePriority - b.imagePriority || a.index - b.index)
+    .map(({ store }) => store);
+}
+
 const hashString = (value: string) => {
   let hash = 0;
 

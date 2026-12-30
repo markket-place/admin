@@ -46,6 +46,7 @@ export interface Store {
   updatedAt: string;
   publishedAt: string;
   stripe_customer_id: string;
+  is_active?: boolean;
   cover: Media;
   logo: ImageData;
   favicon: ImageData;

@@ -13,6 +13,8 @@ import {
   SimpleGrid,
   Box,
   Group,
+  Stack,
+  Title,
   Button,
 } from "@mantine/core";
 import { IconShoppingBag, IconMail, IconBuildingWarehouse } from '@tabler/icons-react';
@@ -21,6 +23,8 @@ import CategoryPill from "@/app/components/ui/category.pill";
 import { markketColors } from '@/markket/colors.config';
 import { summarizePrices } from '@/markket/helpers.prices';
 import type { Category } from '@/markket/category';
+import { categoryHasPublishedContent } from '@/markket/helpers.categories';
+import { isPublished } from '@/markket/helpers.publication';
 import { cache } from 'react';
 import './product-list.css';
 import './product-page-effects.css';
@@ -83,13 +87,30 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     slug
   );
   const categoriesResponse = await strapiClient.getCategories(slug);
-  const categories = (categoriesResponse?.data || []) as Category[];
-  const products = [...(productsResponse?.data || [])].sort((a, b) => {
+  const categories = ((categoriesResponse?.data || []) as Category[])
+    .filter(categoryHasPublishedContent);
+  const sortProducts = (items: Product[]) => [...items].sort((a, b) => {
     // Available products first; sold-out stay visible (scarcity signal) but sink down
-    const aOut = summarizePrices(a as Product).allSoldOut || (a as Product).is_active === false ? 1 : 0;
-    const bOut = summarizePrices(b as Product).allSoldOut || (b as Product).is_active === false ? 1 : 0;
-    return aOut - bOut;
+    const aOut = summarizePrices(a).allSoldOut || a.is_active === false ? 1 : 0;
+    const bOut = summarizePrices(b).allSoldOut || b.is_active === false ? 1 : 0;
+    if (aOut !== bOut) return aOut - bOut;
+    return Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || '');
   });
+  const products = ((productsResponse?.data || []) as Product[]).filter(isPublished);
+  const categoryRails = categories
+    .map((category) => ({
+      category,
+      products: sortProducts((category.products || []).filter(isPublished)),
+    }))
+    .filter((rail) => rail.products.length > 0);
+  const groupedProductKeys = new Set(
+    categoryRails.flatMap(({ products: categoryProducts }) =>
+      categoryProducts.map((product) => product.documentId || String(product.id)),
+    ),
+  );
+  const ungroupedProducts = sortProducts(
+    products.filter((product) => !groupedProductKeys.has(product.documentId || String(product.id))),
+  );
 
   const title = StoreProductPage?.title || `${store?.title} Products`;
   const description =
@@ -140,28 +161,65 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       )}
 
       <Box mb={40}>
-        {products.length > 0 ? (
-          <SimpleGrid
-            cols={{ base: 1, sm: 2, lg: 3 }}
-            spacing="lg"
-            verticalSpacing="lg"
-            className="product-grid"
-          >
-            {products.map((product) => (
-              <ProductCard
-                key={(product as Product).id}
-                product={product as Product}
-                slug={slug}
-              />
+        {categoryRails.length > 0 || ungroupedProducts.length > 0 ? (
+          <Stack gap="xl">
+            {categoryRails.map(({ category, products: categoryProducts }) => (
+              <Stack key={category.documentId || category.slug} gap="md">
+                <Group justify="space-between" align="flex-end">
+                  <Stack gap={2}>
+                    <Text size="xs" fw={800} tt="uppercase" style={{ letterSpacing: '0.1em', color: markketColors.sections.shop.main }}>
+                      Collection
+                    </Text>
+                    <Title order={2} size="h3" c={markketColors.neutral.charcoal}>
+                      {category.name || category.slug}
+                    </Title>
+                    {category.description && <Text size="sm" c="dimmed">{category.description}</Text>}
+                  </Stack>
+                  <Text size="xs" c="dimmed">
+                    {categoryProducts.length} {categoryProducts.length === 1 ? 'piece' : 'pieces'}
+                  </Text>
+                </Group>
+                <SimpleGrid
+                  cols={{ base: 1, sm: 2, lg: 3 }}
+                  spacing="lg"
+                  verticalSpacing="lg"
+                  className="product-grid"
+                >
+                  {categoryProducts.map((product) => (
+                    <ProductCard
+                      key={product.documentId || product.id}
+                      product={product}
+                      slug={slug}
+                      category_slug={category.slug}
+                    />
+                  ))}
+                </SimpleGrid>
+              </Stack>
             ))}
-          </SimpleGrid>
+
+            {ungroupedProducts.length > 0 && (
+              <Stack gap="md">
+                <Stack gap={2}>
+                  <Text size="xs" fw={800} tt="uppercase" style={{ letterSpacing: '0.1em', color: markketColors.sections.shop.main }}>
+                    Also worth a look
+                  </Text>
+                  <Title order={2} size="h3" c={markketColors.neutral.charcoal}>More from the shop</Title>
+                </Stack>
+                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg" verticalSpacing="lg" className="product-grid">
+                  {ungroupedProducts.map((product) => (
+                    <ProductCard key={product.documentId || product.id} product={product} slug={slug} />
+                  ))}
+                </SimpleGrid>
+              </Stack>
+            )}
+          </Stack>
         ) : (
-            <Paper p="xl" withBorder radius="xl" ta="center" style={{ borderColor: `${markketColors.sections.shop.main}33` }}>
-              <Text size="lg" fw={600} style={{ color: markketColors.neutral.charcoal }}>
-                No products yet.
-              </Text>
-              <Text c="dimmed" mt={6}>
-                New items will show up here.
+          <Paper p="xl" withBorder radius="xl" ta="center" style={{ borderColor: `${markketColors.sections.shop.main}33` }}>
+            <Text size="lg" fw={600} style={{ color: markketColors.neutral.charcoal }}>
+              No products yet.
+            </Text>
+            <Text c="dimmed" mt={6}>
+              New items will show up here.
             </Text>
           </Paper>
         )}
