@@ -11,9 +11,8 @@ function createPicsumImageUrl(seed: string, width: number, height: number) {
 }
 
 export default function ProductCard({ product, slug, category_slug }: { product: Product; slug: string, category_slug?: string }) {
-  console.log({ meta: product.ui_options, prices: JSON.stringify(product.prices) })
   const contentImage = extractRichTextImageUrl(product.description);
-  const imageUrl = product.thumbnail?.url || product?.seo?.socialImage?.url || product.slides?.[0]?.formats?.medium?.url;
+  const imageUrl = product.thumbnail?.url || product?.seo?.socialImage?.url || product.slides?.[0]?.formats?.medium?.url || product.slides?.[0]?.url;
 
   const fallbackImageUrl = createPicsumImageUrl(
     [product.name, product.slug, slug].filter(Boolean).join('-') || product.id?.toString() || 'product',
@@ -26,9 +25,19 @@ export default function ProductCard({ product, slug, category_slug }: { product:
 
   const summary = summarizePrices(product);
   const priceLabel = formatPriceRange(summary);
+  const comingSoon = Boolean(product.ui_options?.is_upcoming) || product.is_active === false;
   const soldOut = summary.allSoldOut || (summary.visible.length === 0 && product.quantity === 0);
   const variantCount = summary.visible.length;
   const options = variantPreview(summary);
+  const priceDescriptions = Array.from(new Set(
+    summary.visible
+      .map((price) => price.description?.trim())
+      .filter((description): description is string => Boolean(description)),
+  ));
+  const priceDescription = [
+    ...priceDescriptions.slice(0, 2),
+    ...(priceDescriptions.length > 2 ? [`+${priceDescriptions.length - 2} more`] : []),
+  ].join(' · ');
 
   const href = category_slug ? `/store/${slug}/products/c/${category_slug}/${product.slug}` : `/store/${slug}/products/${product.slug}`;
 
@@ -43,13 +52,13 @@ export default function ProductCard({ product, slug, category_slug }: { product:
                 alt={product.name}
                 className="h-full w-full object-cover transform transition-transform duration-500 group-hover:scale-110"
               />
-              {(product.is_active === false || soldOut) && (
+              {(comingSoon || soldOut) && (
                 <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
                   <Badge
                     size="lg"
                     className="bg-white/10 text-white border-none"
                   >
-                    {product.is_active === false ? 'Coming Soon' : 'Sold Out'}
+                    {comingSoon ? 'Coming soon' : 'Sold out'}
                   </Badge>
                 </div>
               )}
@@ -69,6 +78,13 @@ export default function ProductCard({ product, slug, category_slug }: { product:
                     background: 'linear-gradient(180deg, rgba(2, 6, 23, 0.06) 0%, rgba(2, 6, 23, 0.38) 100%)',
                   }}
                 />
+                {(comingSoon || soldOut) && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Badge size="lg" className="bg-white/10 text-white border-none">
+                      {comingSoon ? 'Coming soon' : 'Sold out'}
+                    </Badge>
+                  </div>
+                )}
             </div>
           )}
         </div>
@@ -106,16 +122,22 @@ export default function ProductCard({ product, slug, category_slug }: { product:
             </p>
           )}
 
+          {priceDescription && (
+            <p className="text-xs line-clamp-2 mb-2" title={priceDescription} style={{ color: markketColors.neutral.darkGray }}>
+              {priceDescription}
+            </p>
+          )}
+
           {(variantCount > 0 || product.quantity !== null) && (
             <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs" style={{ color: markketColors.neutral.mediumGray }}>
             <div className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2" style={{ background: markketColors.neutral.lightGray }}>
               <span className="flex items-center">
                 <span
                   className="inline-block w-2 h-2 rounded-full mr-2"
-                  style={{ background: soldOut ? markketColors.status.error : markketColors.status.success }}
+                  style={{ background: comingSoon ? markketColors.sections.shop.main : soldOut ? markketColors.status.error : markketColors.status.success }}
                 />
                 <span className="font-medium">
-                  {soldOut ? 'Sold out' : summary.anySoldOut ? 'Some options sold out' : 'Available'}
+                  {comingSoon ? 'Coming soon' : soldOut ? 'Sold out' : summary.anySoldOut ? 'Some options sold out' : 'Available'}
                 </span>
               </span>
               {variantCount > 1 && (

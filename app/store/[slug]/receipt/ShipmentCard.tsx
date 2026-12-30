@@ -13,6 +13,10 @@ type Shipment = {
   trackingLink?: string;
   tracking_link?: string;
   shipment_status?: string;
+  shippedDate?: string;
+  estimatedDeliveryDate?: string;
+  shippingCost?: number | string;
+  sent_without_tracking?: boolean;
   shipped_at?: string;
   estimated_delivery?: string;
   shipping_cost?: number | string;
@@ -27,6 +31,10 @@ function hasShipmentData(ship: Shipment): boolean {
     || ship.trackingLink
     || ship.tracking_link
     || ship.shipment_status
+    || ship.shippedDate
+    || ship.estimatedDeliveryDate
+    || ship.shippingCost !== undefined
+    || ship.sent_without_tracking
     || ship.shipped_at
     || ship.estimated_delivery,
   );
@@ -84,8 +92,8 @@ export default function ShipmentCard({ orderUuid }: { orderUuid: string }) {
   const code = latest.trackingCode || latest.tracking_code || '';
   const link = latest.trackingLink || latest.tracking_link || '';
   const status = latest.shipment_status || '';
-  const shipped = formatDate(latest.shipped_at);
-  const eta = formatDate(latest.estimated_delivery);
+  const shipped = formatDate(latest.shippedDate || latest.shipped_at);
+  const eta = formatDate(latest.estimatedDeliveryDate || latest.estimated_delivery);
 
   return (
     <Card withBorder radius="xl" p="lg">
@@ -113,6 +121,11 @@ export default function ShipmentCard({ orderUuid }: { orderUuid: string }) {
             <Anchor href={link} target="_blank" rel="noopener noreferrer" size="sm">
               Track shipment
             </Anchor>
+          )}
+          {!link && latest.sent_without_tracking && (
+            <Text size="sm" c="dimmed">
+              Your order is on its way; this shipment doesn’t include a tracking link.
+            </Text>
           )}
           <Group gap="lg">
             {shipped && <Text size="xs" c="dimmed">Shipped {shipped}</Text>}

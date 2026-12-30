@@ -174,12 +174,14 @@ async function uploadContentMediaSlotImage({
   itemDocumentId,
   slot,
   file,
+  alt,
 }: {
   storeRef: string;
   contentType: string;
   itemDocumentId: string;
   slot: ContentMediaSlot;
   file: File;
+  alt?: string;
 }) {
   const token = readTiendaAuthToken();
   if (!token) {
@@ -199,6 +201,7 @@ async function uploadContentMediaSlotImage({
     ...attach,
     ...(itemDocumentId ? { itemId: itemDocumentId } : {}),
   }));
+  const alternativeText = (alt !== undefined ? alt : slot.alt || '').trim();
 
   if (attachCandidates.length === 0) {
     throw new Error(slot.disabledMessage || `${slot.label} uploads are not supported for ${contentType} yet.`);
@@ -211,7 +214,7 @@ async function uploadContentMediaSlotImage({
     const candidateResult = await tiendaClient.uploadStoreMedia(storeRef, {
       token,
       files: [namedFile],
-      alternativeText: slot.alt || slot.label,
+      alternativeText,
       attach,
     });
 
@@ -318,7 +321,7 @@ function MediaSlot({
         {preview ? (
           <img
             src={preview}
-            alt={slot.alt || slot.label}
+            alt={slot.alt ?? ''}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
@@ -466,13 +469,7 @@ export default function ContentMediaPreview({
   }) => {
     try {
       setUploadingSlotKey(slot.key);
-      const nextAlt = (alt || '').trim();
-      if (nextAlt) {
-        setSlotAltOverrides((current) => ({
-          ...current,
-          [slot.key]: nextAlt,
-        }));
-      }
+      const nextAlt = (alt !== undefined ? alt : slot.alt || '').trim();
 
       setSlotPreview(slot.key, URL.createObjectURL(file), true);
 
@@ -482,10 +479,15 @@ export default function ContentMediaPreview({
         itemDocumentId,
         slot,
         file,
+        alt: nextAlt,
       });
 
       if (nextUrl) {
         setSlotPreview(slot.key, nextUrl, false);
+        setSlotAltOverrides((current) => ({
+          ...current,
+          [slot.key]: nextAlt,
+        }));
         setSavedSlotKey(slot.key);
         if (savedBadgeTimerRef.current) {
           window.clearTimeout(savedBadgeTimerRef.current);

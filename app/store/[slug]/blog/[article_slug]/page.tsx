@@ -191,10 +191,6 @@ export default async function BlogPostPageContainer({
           slug={slug}
           store={store}
           currentSection="blog"
-          items={relatedPosts.slice(0, 4).map((item) => ({
-            href: `/${slug}/blog/${item.slug}`,
-            label: item.title || item.slug,
-          }))}
         />
       </Container>
     </>

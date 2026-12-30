@@ -7,9 +7,10 @@ import type { Product } from '@/markket/product';
 interface RelatedProductsProps {
   slug: string;
   products: Product[];
+  category?: Product['category'];
 }
 
-export default function RelatedProducts({ slug, products }: RelatedProductsProps) {
+export default function RelatedProducts({ slug, products, category }: RelatedProductsProps) {
   if (!products.length) return null;
 
   return (
@@ -37,22 +38,37 @@ export default function RelatedProducts({ slug, products }: RelatedProductsProps
               Related products
             </Title>
           </Stack>
-          <Link
-            href={`/${slug}/products`}
-            style={{
-              color: markketColors.sections.shop.main,
-              fontSize: 13,
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            View all products →
-          </Link>
+          <Group gap="md">
+            {category?.slug && (
+              <Link
+                href={`/${slug}/products/c/${category.slug}`}
+                style={{
+                  color: markketColors.sections.shop.main,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                }}
+              >
+                More in {category.name || category.slug} →
+              </Link>
+            )}
+            <Link
+              href={`/${slug}/products`}
+              style={{
+                color: markketColors.neutral.darkGray,
+                fontSize: 13,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              View all products →
+            </Link>
+          </Group>
         </Group>
 
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg" verticalSpacing="lg">
           {products.slice(0, 3).map((product) => (
-            <ProductCard key={product.id} product={product} slug={slug} />
+            <ProductCard key={product.id} product={product} slug={slug} category_slug={product.category?.slug} />
           ))}
         </SimpleGrid>
       </Stack>

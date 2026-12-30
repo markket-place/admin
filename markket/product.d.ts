@@ -95,7 +95,7 @@ export interface Product {
   category?: { id?: number; documentId?: string; name?: string; slug?: string } | null;
   extras: Extras[];
   is_sold_out?: boolean;
-  ui_options?: { [string]: string | number };
+  ui_options?: { [key: string]: string | number | boolean | undefined; is_upcoming?: boolean };
 }
 
 export interface ProductResponse {

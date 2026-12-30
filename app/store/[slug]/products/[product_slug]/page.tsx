@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: ProductSlugPageProps): Promis
   const plainDescription = stripMarkdown(richTextToPlainText(product?.description as string));
   const description = product?.seo?.metaDescription
     || (plainDescription ? (plainDescription.length > 150 ? `${plainDescription.slice(0, 149)}...` : plainDescription) : '')
-    || `${productName}${price ? ' - ' + price : ''}. Available now.`;
+    || `${productName}${price ? ' - ' + price : ''}. ${product?.ui_options?.is_upcoming ? 'Coming soon.' : 'Available now.'}`;
 
   return generateSEOMetadata({
     slug,

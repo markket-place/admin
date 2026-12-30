@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Anchor,
   Badge,
   Button,
   Center,
@@ -11,13 +12,14 @@ import {
   Loader,
   Paper,
   Stack,
+  ThemeIcon,
   Text,
   Title,
 } from '@mantine/core';
-import { IconArrowLeft, IconDots, IconShoppingBag } from '@tabler/icons-react';
+import { IconArrowLeft, IconDots, IconPackage, IconShoppingBag } from '@tabler/icons-react';
 import { markketColors } from '@/markket/colors.config';
 import { markketplace } from '@/markket/config';
-import OrderActionDrawer, { type Shipment } from '../../order.action.drawer';
+import OrderActionDrawer, { type OrderActionChange, type Shipment } from '../../order.action.drawer';
 
 type CrmOrder = {
   documentId: string;
@@ -109,7 +111,7 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
   const [error, setError] = useState('');
   const [token, setToken] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [loadTick, setLoadTick] = useState(0);
+  const [drawerTab, setDrawerTab] = useState<'message' | 'shipment'>('message');
 
   useEffect(() => {
     const authToken = readAuthToken();
@@ -123,7 +125,6 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
     let cancelled = false;
     const load = async () => {
       try {
-        setLoading(true);
         const res = await fetch(
           `/api/crm/orders?storeRef=${encodeURIComponent(storeRef)}&page=1&pageSize=100`,
           {
@@ -181,7 +182,7 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
     };
     void load();
     return () => { cancelled = true; };
-  }, [storeRef, orderId, loadTick]);
+  }, [storeRef, orderId]);
 
   if (loading) {
     return (
@@ -209,32 +210,139 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
   const currency = orderCurrency(order);
   const email = orderEmail(order);
   const details = Array.isArray(order.details) ? order.details : [];
+  const buyerName = order.Shipping_Address?.name || order.shipping_address?.name || '';
+  const latestShipment = order.shipments?.[0];
+  const trackingCode = latestShipment?.trackingCode || latestShipment?.tracking_code || '';
+  const trackingLink = latestShipment?.trackingLink || latestShipment?.tracking_link || '';
+  const shipmentStatus = latestShipment?.shipment_status || '';
+  const sentWithoutTracking = Boolean(latestShipment?.sent_without_tracking && !trackingLink);
 
   return (
     <>
-      <Paper withBorder radius="xl" p={{ base: 'md', sm: 'lg' }} style={{ borderColor: markketColors.neutral.gray, background: markketColors.neutral.white }}>
-        <Stack gap="md">
-          <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-            <Stack gap={2}>
-              <Title order={2} size="h3" style={{ color: markketColors.neutral.charcoal }}>
-                {email || 'Order'}
-              </Title>
-              <Text size="xs" c="dimmed" ff="monospace">{order.uuid || order.documentId}</Text>
-            </Stack>
-            <Group gap="xs">
-              <Badge radius="xl" variant="light" color={statusColor(status)}>{status}</Badge>
-              <Button size="xs" leftSection={<IconDots size={14} />} onClick={() => setDrawerOpen(true)}>
-                Order actions
-              </Button>
+      <Stack gap="md">
+        <Paper
+          withBorder
+          radius="lg"
+          p={{ base: 'md', sm: 'xl' }}
+          style={{
+            borderColor: `${markketColors.sections.shop.main}55`,
+            background: `linear-gradient(135deg, ${markketColors.sections.shop.light}, ${markketColors.neutral.white} 70%)`,
+          }}
+        >
+          <Group justify="space-between" align="center" wrap="wrap" gap="lg">
+            <Group align="flex-start" wrap="nowrap">
+              <ThemeIcon size={48} radius="md" variant="light" color="cyan">
+                <IconShoppingBag size={24} />
+              </ThemeIcon>
+              <Stack gap={4}>
+                <Group gap="xs" wrap="wrap">
+                  <Title order={2} size="h3" c={markketColors.neutral.charcoal}>
+                    {buyerName || 'Order'}
+                  </Title>
+                  <Badge variant="light" color={statusColor(status)}>{status}</Badge>
+                </Group>
+                {email && <Text size="sm" c="dimmed">{email}</Text>}
+                <Text size="xs" c="dimmed" ff="monospace">{order.uuid || order.documentId}</Text>
+                <Text size="xs" c="dimmed">Placed {formatDate(order.createdAt)}</Text>
+              </Stack>
             </Group>
+            <Stack gap="xs" align="flex-end">
+              <Text size="xl" fw={800} c={markketColors.neutral.charcoal}>
+                {typeof amount === 'number' && amount > 0
+                  ? `${amount.toFixed(2)} ${currency.toUpperCase()}`
+                  : '-'}
+              </Text>
+              <Group gap="xs" wrap="wrap" justify="flex-end">
+                <Button
+                  size="sm"
+                  leftSection={<IconPackage size={15} />}
+                  onClick={() => {
+                    setDrawerTab('shipment');
+                    setDrawerOpen(true);
+                  }}
+                >
+                  Manage shipping
+                </Button>
+                <Button
+                  size="sm"
+                  variant="light"
+                  leftSection={<IconDots size={15} />}
+                  onClick={() => {
+                    setDrawerTab('message');
+                    setDrawerOpen(true);
+                  }}
+                >
+                  Order actions
+                </Button>
+              </Group>
+            </Stack>
           </Group>
+        </Paper>
 
-          <Divider />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
+          <Paper withBorder radius="md" p="md" style={{ borderColor: markketColors.neutral.gray }}>
+            <Stack gap={4}>
+              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.08em' }}>Customer</Text>
+              <Text size="sm" fw={600} c={markketColors.neutral.charcoal}>{buyerName || 'Customer'}</Text>
+              <Text size="sm" c="dimmed">{email || 'No email on this order'}</Text>
+            </Stack>
+          </Paper>
+          <Paper withBorder radius="md" p="md" style={{ borderColor: markketColors.neutral.gray }}>
+            <Stack gap={6}>
+              <Group justify="space-between" align="center" wrap="wrap">
+                <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.08em' }}>Shipping</Text>
+                {sentWithoutTracking && (
+                  <Badge size="xs" variant="light" color="violet">Sent without tracking</Badge>
+                )}
+              </Group>
+              {latestShipment ? (
+                <>
+                  <Group gap="xs">
+                    <Badge size="sm" variant="light" color={shipmentStatus === 'delivered' ? 'green' : 'cyan'}>
+                      {shipmentStatus.replace(/_/g, ' ') || 'Shipment saved'}
+                    </Badge>
+                    {latestShipment.carrier && <Text size="sm" fw={600}>{latestShipment.carrier}</Text>}
+                  </Group>
+                  {trackingLink ? (
+                    <Anchor href={trackingLink} target="_blank" rel="noopener noreferrer" size="sm">
+                      Track {trackingCode || 'package'}
+                    </Anchor>
+                  ) : trackingCode ? (
+                    <Text size="sm" c="dimmed">Tracking code · {trackingCode}</Text>
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      {sentWithoutTracking
+                        ? 'This shipment went out without a tracking link.'
+                        : 'No tracking link added yet.'}
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <Text size="sm" c="dimmed">No shipping details yet. Add them when the order is on its way.</Text>
+              )}
+              <Button
+                size="xs"
+                variant="subtle"
+                leftSection={<IconPackage size={14} />}
+                onClick={() => {
+                  setDrawerTab('shipment');
+                  setDrawerOpen(true);
+                }}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                {latestShipment ? 'Edit shipping' : 'Add shipping'}
+              </Button>
+            </Stack>
+          </Paper>
+        </div>
 
-          <Stack gap={6}>
-            <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.08em' }}>
-              Items
-            </Text>
+        <Paper withBorder radius="md" p={{ base: 'md', sm: 'lg' }} style={{ borderColor: markketColors.neutral.gray, background: markketColors.neutral.white }}>
+          <Stack gap="md">
+            <Group justify="space-between" align="center">
+              <Title order={3} size="h5" c={markketColors.neutral.charcoal}>What they ordered</Title>
+              <Text size="xs" c="dimmed">{details.length} {details.length === 1 ? 'item' : 'items'}</Text>
+            </Group>
+            <Divider />
             {details.length > 0 ? details.map((item, index) => (
               <Group key={index} justify="space-between" align="flex-start" gap="sm">
                 <div>
@@ -254,31 +362,27 @@ export default function OrderDetailClient({ storeRef, storeSlug, orderId }: Orde
               <Text size="sm" c="dimmed">No item details on this order.</Text>
             )}
           </Stack>
-
-          <Divider />
-
-          <Group justify="space-between">
-            <Text fw={700} c={markketColors.neutral.charcoal}>Total</Text>
-            <Text fw={800} size="lg" c={markketColors.neutral.charcoal}>
-              {typeof amount === 'number' && amount > 0
-                ? `${amount.toFixed(2)} ${currency.toUpperCase()}`
-                : '-'}
-            </Text>
-          </Group>
-
-          <Text size="xs" c="dimmed">Created {formatDate(order.createdAt)}</Text>
-        </Stack>
-      </Paper>
+        </Paper>
+      </Stack>
 
       <OrderActionDrawer
         opened={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        initialTab={drawerTab}
         orderUuid={order.uuid || order.documentId}
         buyerEmail={email}
         orderStatus={status}
         token={token}
         orderShipments={order.shipments}
-        onChanged={() => setLoadTick((n) => n + 1)}
+        onChanged={(change: OrderActionChange) => {
+          setOrder((current) => current ? {
+            ...current,
+            ...(change.status
+              ? { Status: change.status, order_status: change.status, status: change.status }
+              : {}),
+            ...(change.shipments ? { shipments: change.shipments } : {}),
+          } : current);
+        }}
       />
     </>
   );

@@ -1286,7 +1286,7 @@ const ImageModal = ({
               placeholder="Describe the image content (accessibility & SEO)"
               value={imageAlt}
               onChange={(event) => setImageAlt(event.currentTarget.value)}
-              description="Optional, but recommended for accessibility and SEO."
+              description="Describe what's visible. Use the item name when it helps, add real details, or leave blank if the image is decorative."
               size="sm"
             />
 

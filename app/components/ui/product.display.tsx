@@ -11,6 +11,7 @@ import { Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Te
 import { createOrder, updateOrder, getOrder, getOrderUuid, setOrderUuid } from '@/markket/api.orders';
 import type { OrderDetail } from '@/markket/order';
 import { formatMoney, isPriceSoldOut, summarizePrices, variantLabel } from '@/markket/helpers.prices';
+import { markketColors } from '@/markket/colors.config';
 
 type GalleryImage = {
   id: string | number;
@@ -87,6 +88,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
     ...price,
     currency: price.currency || "USD",
   })) || []).filter((price) => !price.hidden && !!price.stripe_id);
+  const isUpcoming = product.ui_options?.is_upcoming === true;
   const hasExternalPurchaseUrl = Boolean(product?.seo?.metaUrl);
   const externalHost = externalHostLabel(product?.seo?.metaUrl);
 
@@ -102,6 +104,7 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
   const checkoutHref = `/store/${store?.slug}/checkout`;
 
   const handleContinueToCheckout = async () => {
+    if (isUpcoming) return;
     if (!selectedPrice || !store?.documentId || !store?.slug) return;
 
     setOrderLoading(true);
@@ -123,7 +126,10 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
         quantity,
         unit_price: unitPrice,
         total_price: unitPrice * quantity,
-        short_description: selectedPrice.name || '',
+        short_description: [
+          selectedPrice.name?.trim(),
+          selectedPrice.description?.trim(),
+        ].filter(Boolean).join(' · '),
         stripe_price_id: selectedPrice.stripe_id,
         stripe_product_id: product.sku || '',
         currency: selectedPrice.currency || 'USD',
@@ -246,7 +252,16 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
               transition={{ delay: 0.4 }}
               className="mt-8"
             >
-              <div className="space-y-3">
+              {isUpcoming ? (
+                <Paper withBorder radius="lg" p="md" style={{ borderColor: `${markketColors.sections.shop.main}55`, background: markketColors.sections.shop.light }}>
+                  <Stack gap="xs">
+                    <Badge color="cyan" variant="light" w="fit-content">Coming soon</Badge>
+                    <Text fw={600}>This one is on its way.</Text>
+                    <Text size="sm" c="dimmed">Check back soon for availability.</Text>
+                  </Stack>
+                </Paper>
+              ) : (
+                <div className="space-y-3">
                 {hasExternalPurchaseUrl && (
                   <a
                     href={product.seo?.metaUrl}
@@ -277,14 +292,20 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                         onChange={(value) => setSelectedPriceId(value || '')}
                         data={prices.map((price) => ({
                           value: price.stripe_id || '',
-                          label: `${variantLabel(price)} · ${formatMoney(Number(price.price), price.currency)}${isPriceSoldOut(price) ? ' — Sold out' : ''}`,
+                          label: [
+                            variantLabel(price),
+                            formatMoney(Number(price.price), price.currency),
+                            isPriceSoldOut(price) ? 'Sold out' : '',
+                          ].filter(Boolean).join(' · '),
                           disabled: isPriceSoldOut(price),
                         }))}
                         required
                         clearable={false}
                         searchable={false}
                       />
-
+                      {selectedPrice?.description?.trim() && (
+                        <Text size="sm" c="dimmed">{selectedPrice.description}</Text>
+                      )}
                       <Group grow align="end">
                         <NumberInput
                           label="Quantity"
@@ -332,7 +353,8 @@ export default function ProductDisplay({ product, page, store }: { product: Prod
                     Purchase options are not available yet for this product.
                   </p>
                 )}
-              </div>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         </div>
