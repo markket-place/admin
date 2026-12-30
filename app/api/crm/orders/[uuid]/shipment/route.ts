@@ -6,6 +6,9 @@ export const fetchCache = 'force-no-store';
 
 type ShipmentPayload = {
   data?: ShipmentPayload;
+  id?: number | string;
+  documentId?: string;
+  uuid?: string;
   carrier?: string;
   tracking_code?: string;
   trackingCode?: string;
@@ -19,6 +22,7 @@ type ShipmentPayload = {
   shipped_at?: string;
   shipped_date?: string;
   shippedDate?: string;
+  estimatedDeliveryDate?: string;
   estimated_delivery?: string;
   estimatedDelivery?: string;
   shipping_cost?: number | string;
@@ -107,8 +111,8 @@ export async function POST(
     const carrier = (body.carrier || '').trim();
     const shipmentStatus = (body.shipment_status || body.shipmentStatus || body.status || '').trim();
     const markOrderShipped = Boolean(body.mark_order_shipped ?? body.markOrderShipped);
-    const shippedAt = (body.shipped_at || body.shipped_date || body.shippedDate || '').trim();
-    const estimatedDelivery = (body.estimated_delivery || body.estimatedDelivery || '').trim();
+    const shippedAt = (body.shippedDate || body.shipped_at || body.shipped_date || '').trim();
+    const estimatedDelivery = (body.estimatedDeliveryDate || body.estimated_delivery || body.estimatedDelivery || '').trim();
     const shippingCost = body.shipping_cost ?? body.shippingCost;
 
     if (!carrier && !trackingCode && !trackingLink && !shipmentStatus && !markOrderShipped) {
@@ -116,15 +120,18 @@ export async function POST(
     }
 
     const payload: Record<string, unknown> = {};
+    if (body.id !== undefined) payload.id = body.id;
+    if (body.documentId) payload.documentId = body.documentId;
+    if (body.uuid) payload.uuid = body.uuid;
     if (carrier) payload.carrier = carrier;
     if (trackingCode) payload.trackingCode = trackingCode;
     if (trackingLink) payload.trackingLink = trackingLink;
     if (shipmentStatus) payload.shipment_status = shipmentStatus;
     if (markOrderShipped) payload.mark_order_shipped = true;
-    if (shippedAt) payload.shipped_at = shippedAt;
-    if (estimatedDelivery) payload.estimated_delivery = estimatedDelivery;
+    if (shippedAt) payload.shippedDate = shippedAt;
+    if (estimatedDelivery) payload.estimatedDeliveryDate = estimatedDelivery;
     if (shippingCost !== undefined && shippingCost !== '') {
-      payload.shipping_cost = typeof shippingCost === 'string' ? Number(shippingCost) : shippingCost;
+      payload.shippingCost = typeof shippingCost === 'string' ? Number(shippingCost) : shippingCost;
     }
 
     const upstreamUrl = new URL(`/api/orders/${encodeURIComponent(uuid)}/shipment`, markketplace.api);

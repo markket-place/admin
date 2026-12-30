@@ -143,7 +143,7 @@ export default function TiendaEventItemPageClient({ storeSlug, itemId }: TiendaE
     label: `Slide ${index + 1}`,
     field: 'Slides',
     src: slide?.formats?.small?.url || slide?.url,
-    alt: slide?.alternativeText || `${event.name || 'Event'} slide ${index + 1}`,
+    alt: slide?.alternativeText || event.name || '',
   }));
 
   return (
@@ -219,7 +219,7 @@ export default function TiendaEventItemPageClient({ storeSlug, itemId }: TiendaE
               {
                 label: 'Add Slide',
                 field: 'slides',
-                alt: `${event.name || 'Event'} slide`,
+                alt: event.name || '',
               },
             ]}
           />

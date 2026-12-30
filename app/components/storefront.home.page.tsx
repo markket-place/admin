@@ -323,27 +323,6 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                   </StoreLinkButton>
                 </Group>
 
-                {categories.length > 0 && (
-                  <Group gap="xs" wrap="wrap">
-                    {/** @TODO: remove categories with no products   */}
-                    {categories.map((category) => (
-                      <StoreLinkButton
-                        key={category.documentId || category.slug}
-                        href={`/${slug}/products/c/${category.slug}`}
-                        variant="light"
-                        radius="xl"
-                        size="sm"
-                        style={{
-                          background: markketColors.sections.shop.light,
-                          color: markketColors.sections.shop.main,
-                        }}
-                      >
-                        {category.name || category.slug}
-                      </StoreLinkButton>
-                    ))}
-                  </Group>
-                )}
-
                 {categoryRails.length > 0 ? (
                   <Stack gap="xl">
                     {categoryRails.map(({ category, products }) => (
@@ -418,6 +397,37 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                     ))}
                   </SimpleGrid>
                 )}
+              </Stack>
+            )}
+
+            {categories.length > 0 && (
+              <Stack gap="sm">
+                <Stack gap={2}>
+                  <Text size="xs" tt="uppercase" fw={800} style={{ letterSpacing: '0.1em', color: markketColors.sections.shop.main }}>
+                    Collections
+                  </Text>
+                  <Title order={2} style={{ letterSpacing: '-0.03em' }}>Find your corner</Title>
+                  <Text size="sm" c="dimmed">
+                    Each category gathers the products, stories, and events around one idea.
+                  </Text>
+                </Stack>
+                <Group gap="xs" wrap="wrap">
+                  {categories.map((category) => (
+                    <StoreLinkButton
+                      key={category.documentId || category.slug}
+                      href={`/${slug}/products/c/${category.slug}`}
+                      variant="light"
+                      radius="md"
+                      size="sm"
+                      style={{
+                        background: markketColors.sections.shop.light,
+                        color: markketColors.sections.shop.main,
+                      }}
+                    >
+                      {category.name || category.slug}
+                    </StoreLinkButton>
+                  ))}
+                </Group>
               </Stack>
             )}
 

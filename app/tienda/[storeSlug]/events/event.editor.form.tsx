@@ -12,6 +12,11 @@ import type { Event } from '@/markket/event.d';
 import { IconBrowser } from '@tabler/icons-react';
 import { richTextToHtml } from '@/markket/richtext.utils';
 import CategorySelect from '../categories/category.select';
+import {
+  applyTiendaValidationIssues,
+  createTiendaRequestError,
+  TiendaRequestError,
+} from '@/markket/helpers.tienda';
 
 type EventLocationInput = {
   name: string;
@@ -36,6 +41,37 @@ type EventFormValues = {
   timezone: string;
   location: EventLocationInput;
   categoryDocumentId: string | null;
+};
+
+const EVENT_VALIDATION_FIELDS: Record<string, string> = {
+  name: 'name',
+  slug: 'slug',
+  description: 'description',
+  startdate: 'startDateInput',
+  enddate: 'endDateInput',
+  timezone: 'timezone',
+  'location.name': 'location.name',
+  'location.email': 'location.email',
+  'location.street': 'location.street',
+  'location.street_2': 'location.street_2',
+  'location.city': 'location.city',
+  'location.state': 'location.state',
+  'location.country': 'location.country',
+  'location.zipcode': 'location.zipcode',
+  'locations.0.name': 'location.name',
+  'locations.0.email': 'location.email',
+  'locations.0.street': 'location.street',
+  'locations.0.street_2': 'location.street_2',
+  'locations.0.city': 'location.city',
+  'locations.0.state': 'location.state',
+  'locations.0.country': 'location.country',
+  'locations.0.zipcode': 'location.zipcode',
+  'seo.metatitle': 'seoTitle',
+  metatitle: 'seoTitle',
+  'seo.metadescription': 'seoDescription',
+  metadescription: 'seoDescription',
+  sourceurl: 'sourceUrl',
+  category: 'categoryDocumentId',
 };
 
 type EventEditorFormProps = {
@@ -444,6 +480,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
       return;
     }
 
+    form.clearErrors();
     const validation = form.validate();
     if (validation.hasErrors) {
       notifications.show({ title: 'Please review the form', message: 'Some fields need attention before saving.', color: 'orange' });
@@ -533,7 +570,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
         : await tiendaClient.updateContent(storeRef, 'event', itemDocumentId || '', payload, { token });
 
       if (!response || (response?.status && response.status >= 400)) {
-        throw new Error(response?.message || `Server error: ${response?.status || 'unknown'}`);
+        throw createTiendaRequestError(response, `Server error: ${response?.status || 'unknown'}`);
       }
 
       let responseDocumentId = response?.data?.documentId || itemDocumentId || nextSlug;
@@ -576,8 +613,17 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
       router.replace(destination);
       router.refresh();
     } catch (error) {
+      if (error instanceof TiendaRequestError) {
+        applyTiendaValidationIssues(error.validationIssues, EVENT_VALIDATION_FIELDS, (field, message) => {
+          form.setFieldError(field, message);
+        });
+        const issuePaths = error.validationIssues.map((issue) => issue.path.toLowerCase());
+        if (issuePaths.some((path) => path.includes('location'))) setShowLocation(true);
+        if (issuePaths.some((path) => path.includes('timezone'))) setShowTimezoneEditor(true);
+      }
+
       notifications.show({
-        title: 'Save failed',
+        title: error instanceof TiendaRequestError && error.validationIssues.length ? 'Please review these fields' : 'Save failed',
         message: error instanceof Error ? error.message : 'Could not save event.',
         color: 'red',
       });
@@ -605,6 +651,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
         }}
         placeholder="event-slug"
         required
+        error={form.errors.slug}
         description={
           form.values.slug ? (
             <span style={{ fontFamily: 'monospace' }}>
@@ -685,7 +732,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
             {...form.getInputProps('timezone')}
             placeholder="America/Los_Angeles"
             description="Use IANA timezone (for example, America/Los_Angeles or Europe/Berlin)."
-            error={hasTimezoneError ? 'Invalid timezone. Please use a valid IANA value.' : undefined}
+            error={form.errors.timezone || (hasTimezoneError ? 'Invalid timezone. Please use a valid IANA value.' : undefined)}
           />
         </>
       )}
@@ -710,6 +757,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
                 value={form.values.location.name}
                 onChange={(e) => form.setFieldValue('location.name', e.currentTarget.value)}
             placeholder="Studio Norte"
+            error={form.errors['location.name']}
           />
           <TextInput
             label="Contact Email"
@@ -717,6 +765,7 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
                 value={form.values.location.email}
                 onChange={(e) => form.setFieldValue('location.email', e.currentTarget.value)}
             placeholder="events@example.com"
+            error={form.errors['location.email']}
           />
         </div>
         <TextInput
@@ -724,12 +773,14 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
               value={form.values.location.street}
               onChange={(e) => form.setFieldValue('location.street', e.currentTarget.value)}
           placeholder="123 Main St"
+          error={form.errors['location.street']}
         />
         <TextInput
           label="Street 2"
               value={form.values.location.street_2}
               onChange={(e) => form.setFieldValue('location.street_2', e.currentTarget.value)}
           placeholder="Suite 400"
+          error={form.errors['location.street_2']}
         />
         <div className="form-cols">
           <TextInput
@@ -737,12 +788,14 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
                 value={form.values.location.city}
                 onChange={(e) => form.setFieldValue('location.city', e.currentTarget.value)}
             placeholder="New York"
+            error={form.errors['location.city']}
           />
           <TextInput
             label="State"
                 value={form.values.location.state}
                 onChange={(e) => form.setFieldValue('location.state', e.currentTarget.value)}
             placeholder="NY"
+            error={form.errors['location.state']}
           />
         </div>
         <div className="form-cols">
@@ -751,12 +804,14 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
                 value={form.values.location.country}
                 onChange={(e) => form.setFieldValue('location.country', e.currentTarget.value)}
             placeholder="USA"
+            error={form.errors['location.country']}
           />
           <TextInput
             label="Zipcode"
                 value={form.values.location.zipcode}
                 onChange={(e) => form.setFieldValue('location.zipcode', e.currentTarget.value)}
             placeholder="10001"
+            error={form.errors['location.zipcode']}
           />
         </div>
           </Stack>
@@ -771,12 +826,14 @@ export default function EventEditorForm({ storeSlug, mode, itemDocumentId, initi
         minHeight={320}
         placeholder="Write event description..."
       />
+      {form.errors.description && <Text size="xs" c="red">{form.errors.description}</Text>}
 
       <CategorySelect
         storeRef={storeRef}
         value={form.values.categoryDocumentId}
         onChange={(value) => form.setFieldValue('categoryDocumentId', value)}
         disabled={isSubmitting}
+        error={form.errors.categoryDocumentId}
       />
 
       <TextInput

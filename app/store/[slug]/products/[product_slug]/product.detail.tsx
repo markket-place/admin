@@ -5,6 +5,34 @@ import { Page } from "@/markket/page";
 import { notFound } from "next/navigation";
 import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import RelatedProducts from '@/app/components/ui/related.products';
+import { summarizePrices } from '@/markket/helpers.prices';
+import { extractRichTextImageUrl } from '@/markket/richtext.utils';
+
+function hasProductImage(product: Product) {
+  return Boolean(
+    extractRichTextImageUrl(product.description)
+    || product.thumbnail?.url
+    || product.seo?.socialImage?.url
+    || product.slides?.some((slide) => slide?.formats?.medium?.url || slide?.url)
+  );
+}
+
+function isUnavailable(product: Product) {
+  return Boolean(
+    product.ui_options?.is_upcoming
+    || product.is_active === false
+    || product.quantity === 0
+    || summarizePrices(product).allSoldOut
+  );
+}
+
+function isInCategory(product: Product, category: Product['category']) {
+  if (!category) return false;
+  if (category.documentId && product.category?.documentId) {
+    return product.category.documentId === category.documentId;
+  }
+  return Boolean(category.slug && product.category?.slug === category.slug);
+}
 
 export default async function ProductDetailView({ slug, product_slug }: { slug: string; product_slug: string }) {
   const [productRes, mainPageRes, pageRes, storeRes] = await Promise.all([
@@ -23,28 +51,38 @@ export default async function ProductDetailView({ slug, product_slug }: { slug: 
     return notFound();
   }
 
-  const relatedResponse = (product as Product).documentId
-    ? await strapiClient.getRelated<Product>('products', (product as Product).documentId, { limit: 6 })
+  const currentProduct = product as Product;
+  const relatedResponse = currentProduct.documentId
+    ? await strapiClient.getRelated<Product>('products', currentProduct.documentId, {
+        limit: 12,
+        storeDocumentId: store?.documentId,
+        categoryDocumentId: currentProduct.category?.documentId,
+      })
     : { data: [] };
-  const otherProducts = (relatedResponse?.data || []).filter((item) => item.slug !== product_slug);
+  const otherProducts = (relatedResponse?.data || [])
+    .filter((item) => item.slug !== product_slug)
+    .sort((left, right) => {
+      const availability = Number(isUnavailable(left)) - Number(isUnavailable(right));
+      if (availability !== 0) return availability;
 
-  const relatedProducts = otherProducts
-    .slice(0, 4)
-    .map((item) => ({
-      href: `/${slug}/products/${item.slug}`,
-      label: item.name || item.slug,
-    }));
+      const leftInCategory = isInCategory(left, currentProduct.category);
+      const rightInCategory = isInCategory(right, currentProduct.category);
+      const categoryMatch = Number(!leftInCategory) - Number(!rightInCategory);
+      if (categoryMatch !== 0) return categoryMatch;
+
+      return Number(!hasProductImage(left)) - Number(!hasProductImage(right));
+    })
+    .slice(0, 6);
 
   return (
     <>
       <ProductDisplay product={product as Product} page={(page || mainPage) as Page} store={store} />
-      <RelatedProducts slug={slug} products={otherProducts} />
+      <RelatedProducts slug={slug} products={otherProducts} category={currentProduct.category} />
       <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
         <StoreCrosslinks
           slug={slug}
           store={store}
           currentSection="products"
-          items={relatedProducts}
         />
       </div>
     </>

@@ -80,7 +80,11 @@ export default async function BlogPostPageContainer({
   }
 
   const relatedResponse = post.documentId
-    ? await strapiClient.getRelated<Article>('articles', post.documentId, { limit: 6 })
+    ? await strapiClient.getRelated<Article>('articles', post.documentId, {
+        limit: 6,
+        storeDocumentId: store?.documentId,
+        categoryDocumentId: post.category?.documentId,
+      })
     : { data: [] };
   const relatedPosts = (relatedResponse?.data || [])
     .filter((item) => item.slug !== article_slug && isPublished(item))
@@ -184,17 +188,13 @@ export default async function BlogPostPageContainer({
         </Stack>
       </Container>
 
-      <RelatedArticles slug={slug} posts={relatedPosts} />
+      <RelatedArticles slug={slug} posts={relatedPosts} category={post.category} />
 
       <Container size="lg" pb="xl">
         <StoreCrosslinks
           slug={slug}
           store={store}
           currentSection="blog"
-          items={relatedPosts.slice(0, 4).map((item) => ({
-            href: `/${slug}/blog/${item.slug}`,
-            label: item.title || item.slug,
-          }))}
         />
       </Container>
     </>

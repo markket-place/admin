@@ -22,6 +22,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { IconBell, IconMessage, IconPackage, IconPaperclip, IconPencil, IconSend } from '@tabler/icons-react';
+import { useMediaQuery } from '@mantine/hooks';
 import { markketColors } from '@/markket/colors.config';
 
 type OrderActionDrawerProps = {
@@ -33,7 +34,8 @@ type OrderActionDrawerProps = {
   token: string;
   /** Shipments already populated on the CRM order row */
   orderShipments?: Shipment[];
-  onChanged?: () => void;
+  initialTab?: 'message' | 'shipment';
+  onChanged?: (change: OrderActionChange) => void;
 };
 
 const SHIPMENT_STATUSES = ['pending', 'label_created', 'in_transit', 'out_for_delivery', 'delivered', 'returned'];
@@ -53,17 +55,26 @@ type OrderInboxMessage = {
 export type Shipment = {
   id?: string | number;
   documentId?: string;
+  uuid?: string;
   carrier?: string;
   trackingCode?: string;
   tracking_code?: string;
   trackingLink?: string;
   tracking_link?: string;
   shipment_status?: string;
+  shippedDate?: string;
+  estimatedDeliveryDate?: string;
+  shippingCost?: number | string;
   shipped_at?: string;
   estimated_delivery?: string;
   shipping_cost?: number | string;
   mark_order_shipped?: boolean;
   attributes?: Shipment;
+};
+
+export type OrderActionChange = {
+  status?: string;
+  shipments?: Shipment[];
 };
 
 function hasShipmentData(ship: Shipment): boolean {
@@ -74,8 +85,11 @@ function hasShipmentData(ship: Shipment): boolean {
     || ship.trackingLink
     || ship.tracking_link
     || ship.shipment_status
+    || ship.shippedDate
+    || ship.estimatedDeliveryDate
+    || ship.shippingCost !== undefined
     || ship.shipped_at
-    || ship.estimated_delivery,
+    || ship.estimated_delivery
   );
 }
 
@@ -118,9 +132,11 @@ export default function OrderActionDrawer({
   orderStatus,
   token,
   orderShipments,
+  initialTab = 'message',
   onChanged,
 }: OrderActionDrawerProps) {
-  const [tab, setTab] = useState<string | null>('message');
+  const isMobile = useMediaQuery('(max-width: 48em)');
+  const [tab, setTab] = useState<string | null>(initialTab);
 
   // Message state
   const [message, setMessage] = useState('');
@@ -188,10 +204,13 @@ export default function OrderActionDrawer({
     setTrackingCode(ship.trackingCode || ship.tracking_code || '');
     setTrackingLink(ship.trackingLink || ship.tracking_link || '');
     if (ship.shipment_status) setShipmentStatus(ship.shipment_status);
-    setShippedDate(ship.shipped_at ? String(ship.shipped_at).slice(0, 10) : '');
-    setEstimatedDelivery(ship.estimated_delivery ? String(ship.estimated_delivery).slice(0, 10) : '');
-    if (ship.shipping_cost !== undefined && ship.shipping_cost !== null) {
-      setShippingCost(String(ship.shipping_cost));
+    const savedShippedDate = ship.shippedDate || ship.shipped_at;
+    const savedEstimatedDelivery = ship.estimatedDeliveryDate || ship.estimated_delivery;
+    const savedShippingCost = ship.shippingCost ?? ship.shipping_cost;
+    setShippedDate(savedShippedDate ? String(savedShippedDate).slice(0, 10) : '');
+    setEstimatedDelivery(savedEstimatedDelivery ? String(savedEstimatedDelivery).slice(0, 10) : '');
+    if (savedShippingCost !== undefined && savedShippingCost !== null) {
+      setShippingCost(String(savedShippingCost));
     }
   };
 
@@ -269,11 +288,19 @@ export default function OrderActionDrawer({
   }, [opened, orderUuid, token]);
 
   useEffect(() => {
+    if (opened) setTab(initialTab);
+  }, [opened, initialTab]);
+
+  useEffect(() => {
     setLocalOrderStatus((orderStatus || '').toLowerCase());
   }, [orderStatus]);
 
   const canMarkShipped = localOrderStatus === 'paid';
   const isCompleted = localOrderStatus === 'complete';
+  const latestShipment = shipments[0];
+  const latestTrackingCode = latestShipment?.trackingCode || latestShipment?.tracking_code || '';
+  const latestTrackingLink = latestShipment?.trackingLink || latestShipment?.tracking_link || '';
+  const hasNoTrackingDetails = Boolean(latestShipment && !latestTrackingCode && !latestTrackingLink);
 
   const handleStatusChange = async (nextStatus: string | null) => {
     if (!nextStatus || !orderUuid || !token || nextStatus === localOrderStatus) return;
@@ -296,7 +323,7 @@ export default function OrderActionDrawer({
       setLocalOrderStatus(nextStatus);
       setCompleteNotice(`Order status set to ${nextStatus}.`);
       setSavedSinceNotify(true);
-      onChanged?.();
+      onChanged?.({ status: nextStatus });
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : 'Could not update order status.');
     } finally {
@@ -322,7 +349,7 @@ export default function OrderActionDrawer({
       setLocalOrderStatus('complete');
       setCompleteNotice('Order marked as complete.');
       setSavedSinceNotify(true);
-      onChanged?.();
+      onChanged?.({ status: 'complete' });
     } catch (err) {
       setCompleteError(err instanceof Error ? err.message : 'Could not mark order as complete.');
     } finally {
@@ -374,16 +401,17 @@ export default function OrderActionDrawer({
         headers,
         body: JSON.stringify({
           data: {
-            ...(editingIdx !== null && shipments[editingIdx]?.id ? { id: shipments[editingIdx]?.id } : {}),
+            ...(editingIdx !== null && shipments[editingIdx]?.id !== undefined ? { id: shipments[editingIdx]?.id } : {}),
             ...(editingIdx !== null && shipments[editingIdx]?.documentId ? { documentId: shipments[editingIdx]?.documentId } : {}),
+            ...(editingIdx !== null && shipments[editingIdx]?.uuid ? { uuid: shipments[editingIdx]?.uuid } : {}),
             carrier,
             trackingCode,
             trackingLink,
             shipment_status: shipmentStatus,
             mark_order_shipped: markShipped,
-            shipped_at: shippedDate || undefined,
-            estimated_delivery: estimatedDelivery || undefined,
-            shipping_cost: shippingCost || undefined,
+            shippedDate: shippedDate || undefined,
+            estimatedDeliveryDate: estimatedDelivery || undefined,
+            shippingCost: shippingCost || undefined,
           },
         }),
       });
@@ -404,21 +432,26 @@ export default function OrderActionDrawer({
         trackingCode,
         trackingLink,
         shipment_status: shipmentStatus,
-        shipped_at: shippedDate || undefined,
-        estimated_delivery: estimatedDelivery || undefined,
-        shipping_cost: shippingCost || undefined,
+        shippedDate: shippedDate || undefined,
+        estimatedDeliveryDate: estimatedDelivery || undefined,
+        shippingCost: shippingCost || undefined,
       };
-      setShipments((prev) => {
-        if (editingIdx !== null && prev[editingIdx]) {
-          return prev.map((item, i) => (i === editingIdx ? saved : item));
+      const nextShipments = (() => {
+        if (editingIdx !== null && shipments[editingIdx]) {
+          return shipments.map((item, i) => (i === editingIdx ? saved : item));
         }
-        return [saved, ...prev];
-      });
+        return [saved, ...shipments];
+      })();
+      setShipments(nextShipments);
       setShipmentLoaded(true);
       setShowShipmentForm(false);
       setEditingIdx(null);
+      if (markShipped) setLocalOrderStatus('shipped');
       setSavedSinceNotify(true);
-      onChanged?.();
+      onChanged?.({
+        ...(markShipped ? { status: 'shipped' } : {}),
+        shipments: nextShipments,
+      });
     } catch (err) {
       setShipmentError(err instanceof Error ? err.message : 'Could not save shipping info.');
     } finally {
@@ -439,13 +472,16 @@ export default function OrderActionDrawer({
         headers,
         body: JSON.stringify({
           data: {
+            ...(ship.id !== undefined ? { id: ship.id } : {}),
+            ...(ship.documentId ? { documentId: ship.documentId } : {}),
+            ...(ship.uuid ? { uuid: ship.uuid } : {}),
             carrier: ship.carrier,
             trackingCode: ship.trackingCode || ship.tracking_code,
             trackingLink: ship.trackingLink || ship.tracking_link,
             shipment_status: nextStatus,
-            shipped_at: ship.shipped_at,
-            estimated_delivery: ship.estimated_delivery,
-            shipping_cost: ship.shipping_cost,
+            shippedDate: ship.shippedDate || ship.shipped_at,
+            estimatedDeliveryDate: ship.estimatedDeliveryDate || ship.estimated_delivery,
+            shippingCost: ship.shippingCost ?? ship.shipping_cost,
           },
         }),
       });
@@ -453,9 +489,10 @@ export default function OrderActionDrawer({
       if (!res.ok) {
         throw new Error(errorMessage(payload, `Request failed (${res.status})`));
       }
-      setShipments((prev) => prev.map((item, i) => (i === idx ? { ...item, shipment_status: nextStatus } : item)));
+      const nextShipments = shipments.map((item, i) => (i === idx ? { ...item, shipment_status: nextStatus } : item));
+      setShipments(nextShipments);
       setSavedSinceNotify(true);
-      onChanged?.();
+      onChanged?.({ shipments: nextShipments });
     } catch (err) {
       setShipmentError(err instanceof Error ? err.message : 'Could not update shipping status.');
     } finally {
@@ -471,7 +508,7 @@ export default function OrderActionDrawer({
       const res = await fetch(`/api/crm/orders/${encodeURIComponent(orderUuid)}/notify`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({}),
+        body: JSON.stringify({ tracking_link: latestTrackingLink }),
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
@@ -557,27 +594,35 @@ export default function OrderActionDrawer({
       opened={opened}
       onClose={onClose}
       position="right"
-      size="md"
+      size={isMobile ? '100%' : 560}
       title={
         <Stack gap={2}>
           <Text fw={700}>Order actions</Text>
           <Text size="xs" c="dimmed">{buyerEmail || orderUuid}</Text>
         </Stack>
       }
-      radius="md"
+      radius={isMobile ? 0 : 'md'}
     >
-      <Stack gap="xs" mb="md">
-        <Select
-          label="Order status"
-          value={localOrderStatus || null}
-          onChange={(value) => void handleStatusChange(value)}
-          data={ORDER_STATUSES.map((s) => ({ value: s, label: s }))}
-          disabled={updatingStatus}
-          allowDeselect={false}
-          comboboxProps={{ withinPortal: true }}
-        />
-        {statusError && <Text size="xs" c="red">{statusError}</Text>}
-      </Stack>
+      <Paper withBorder radius="md" p="sm" mb="md" style={{ borderColor: markketColors.neutral.lightGray }}>
+        <Stack gap="xs">
+          <Group justify="space-between" align="center">
+            <Text size="sm" fw={700}>Order status</Text>
+            <Badge variant="light" color={localOrderStatus === 'shipped' ? 'teal' : 'blue'}>
+              {localOrderStatus || 'unknown'}
+            </Badge>
+          </Group>
+          <Select
+            aria-label="Order status"
+            value={localOrderStatus || null}
+            onChange={(value) => void handleStatusChange(value)}
+            data={ORDER_STATUSES.map((s) => ({ value: s, label: s }))}
+            disabled={updatingStatus}
+            allowDeselect={false}
+            comboboxProps={{ withinPortal: true }}
+          />
+          {statusError && <Text size="xs" c="red">{statusError}</Text>}
+        </Stack>
+      </Paper>
 
       <Tabs value={tab} onChange={setTab}>
         <Tabs.List mb="md">
@@ -692,9 +737,11 @@ export default function OrderActionDrawer({
                     const sCode = ship.trackingCode || ship.tracking_code || '';
                     const sLink = ship.trackingLink || ship.tracking_link || '';
                     const sStatus = ship.shipment_status || '';
-                    const sShipped = ship.shipped_at ? String(ship.shipped_at).slice(0, 10) : '';
-                    const sEta = ship.estimated_delivery ? String(ship.estimated_delivery).slice(0, 10) : '';
-                    const sCost = ship.shipping_cost;
+                    const shippedAt = ship.shippedDate || ship.shipped_at;
+                    const estimatedDeliveryAt = ship.estimatedDeliveryDate || ship.estimated_delivery;
+                    const sShipped = shippedAt ? String(shippedAt).slice(0, 10) : '';
+                    const sEta = estimatedDeliveryAt ? String(estimatedDeliveryAt).slice(0, 10) : '';
+                    const sCost = ship.shippingCost ?? ship.shipping_cost;
                     return (
                       <Paper
                         key={idx}
@@ -774,8 +821,10 @@ export default function OrderActionDrawer({
 
                 <Stack gap="xs">
                   {savedSinceNotify ? (
-                    <Alert color="teal" variant="light" title="Changes saved">
-                      Order shipping was updated. Notify the buyer about the new status and tracking?
+                    <Alert color="teal" variant="light" title="Shipping saved">
+                      {hasNoTrackingDetails
+                        ? 'No tracking details are saved for this shipment. Send the buyer an update with the information available?'
+                        : 'Order shipping was updated. Let the buyer know about the latest details?'}
                     </Alert>
                   ) : (
                     <Alert color="blue" variant="light" title="No changes since last email">
@@ -790,7 +839,9 @@ export default function OrderActionDrawer({
                     variant={savedSinceNotify ? 'filled' : 'light'}
                     onClick={handleNotify}
                   >
-                    {savedSinceNotify ? 'Notify buyer' : 'Resend last email'}
+                    {savedSinceNotify
+                      ? (hasNoTrackingDetails ? 'Send shipping update' : 'Notify buyer')
+                      : 'Resend last email'}
                   </Button>
                 </Stack>
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ActionIcon, Badge, Center, Group, Loader, Paper, ScrollArea, Skeleton, Stack, Table, Text, TextInput, Tooltip } from '@mantine/core';
 import { IconDots, IconExternalLink, IconSearch, IconShoppingBag } from '@tabler/icons-react';
-import OrderActionDrawer, { type Shipment } from './order.action.drawer';
+import OrderActionDrawer, { type OrderActionChange, type Shipment } from './order.action.drawer';
 
 type CrmOrder = {
   documentId: string;
@@ -138,8 +138,6 @@ export default function CrmOrdersListClient({ storeRef, storeSlug }: { storeRef:
   const [token, setToken] = useState('');
   const [showOpen, setShowOpen] = useState(false);
 
-  const [loadTick, setLoadTick] = useState(0);
-
   useEffect(() => {
     const authToken = readAuthToken();
     setToken(authToken);
@@ -179,7 +177,7 @@ export default function CrmOrdersListClient({ storeRef, storeSlug }: { storeRef:
     };
 
     load();
-  }, [storeRef, loadTick]);
+  }, [storeRef]);
 
   // Keep the open drawer's order in sync after the list refreshes
   useEffect(() => {
@@ -383,7 +381,23 @@ export default function CrmOrdersListClient({ storeRef, storeSlug }: { storeRef:
         orderStatus={activeOrder ? orderStatus(activeOrder) : undefined}
         token={token}
         orderShipments={activeOrder?.shipments}
-        onChanged={() => setLoadTick((n) => n + 1)}
+        onChanged={(change: OrderActionChange) => {
+          const applyChange = (order: CrmOrder): CrmOrder => ({
+            ...order,
+            ...(change.status
+              ? { Status: change.status, order_status: change.status, status: change.status }
+              : {}),
+            ...(change.shipments ? { shipments: change.shipments } : {}),
+          });
+          setRows((current) => current.map((order) => {
+            const matchesActiveOrder = Boolean(
+              (activeOrder?.uuid && order.uuid === activeOrder.uuid)
+              || (activeOrder?.documentId && order.documentId === activeOrder.documentId),
+            );
+            return matchesActiveOrder ? applyChange(order) : order;
+          }));
+          setActiveOrder((current) => current ? applyChange(current) : current);
+        }}
       />
     </Stack>
   );

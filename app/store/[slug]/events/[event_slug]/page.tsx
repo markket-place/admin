@@ -8,11 +8,13 @@ import { EventImageGallery } from "@/app/components/events/event.gallery.image";
 import EventSchedule from "@/app/components/events/event.schedule.client";
 import RSVPModal from "@/app/components/events/event.rsvp.modal";
 import Markdown from "@/app/components/ui/page.markdown";
+import RelatedEvents from '@/app/components/ui/related.events';
 import StoreCrosslinks from '@/app/components/ui/store.crosslinks';
 import StorePageHeader from '@/app/components/ui/store.page.header';
 import { IconCalendarEvent } from '@tabler/icons-react';
 import { markketColors } from '@/markket/colors.config';
 import { richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
+import { isPublished } from '@/markket/helpers.publication';
 import { Metadata } from "next";
 
 interface EventsPageProps {
@@ -145,15 +147,15 @@ export default async function StoreEventPage({ params }: EventsPageProps) {
   const locationDetails = getLocationParts(event);
 
   const relatedResponse = event.documentId
-    ? await strapiClient.getRelated<Event>('events', event.documentId, { limit: 6 })
+    ? await strapiClient.getRelated<Event>('events', event.documentId, {
+        limit: 6,
+        storeDocumentId: store.documentId,
+        categoryDocumentId: event.category?.documentId,
+      })
     : { data: [] };
   const relatedEvents = (relatedResponse?.data || [])
-    .filter((item) => item.slug !== event_slug)
-    .slice(0, 3)
-    .map((item) => ({
-      href: `/${slug}/events/${item.slug}`,
-      label: item.name || item.slug,
-    }));
+    .filter((item) => item.slug !== event_slug && isPublished(item))
+    .slice(0, 3);
 
   return (
     <Container size="lg" py="xl">
@@ -259,11 +261,11 @@ export default async function StoreEventPage({ params }: EventsPageProps) {
           </Stack>
         </SimpleGrid>
 
+        <RelatedEvents slug={slug} events={relatedEvents} category={event.category} />
         <StoreCrosslinks
           slug={slug}
           store={store}
           currentSection="events"
-          items={relatedEvents}
         />
       </Stack>
     </Container>

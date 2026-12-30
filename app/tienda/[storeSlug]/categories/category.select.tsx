@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button, Group, Select, Stack, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
 import { tiendaClient } from '@/markket/api.tienda';
 import type { Category } from '@/markket/category';
 import { parseTiendaResponse, readTiendaAuthToken, slugifyTiendaValue } from '@/markket/helpers.tienda';
@@ -15,6 +16,7 @@ type CategorySelectProps = {
   label?: string;
   description?: string;
   disabled?: boolean;
+  error?: ReactNode;
 };
 
 const CREATE_OPTION = '__create_category__';
@@ -26,6 +28,7 @@ export default function CategorySelect({
   label = 'Category',
   description = 'Optional. Used to group related content and power category pages.',
   disabled = false,
+  error,
 }: CategorySelectProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -155,6 +158,7 @@ export default function CategorySelect({
       <Select
         label={label}
         description={description}
+        error={error}
         placeholder={loading ? 'Loading categories...' : 'No category'}
         data={options}
         value={value || null}

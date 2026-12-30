@@ -34,7 +34,7 @@ function StoreSectionNav({ storeSlug, pathname }: { storeSlug: string; pathname:
   return (
     <Paper
       withBorder
-      radius="xl"
+      radius="xs"
       style={{
         position: 'sticky',
         top: 0,
@@ -62,7 +62,7 @@ function StoreSectionNav({ storeSlug, pathname }: { storeSlug: string; pathname:
                   alignItems: 'center',
                   gap: 6,
                   padding: '7px 12px',
-                  borderRadius: 999,
+                  borderRadius: 8,
                   minHeight: 34,
                   background: isActive ? '#E8EEFB' : 'transparent',
                   color: isActive ? '#2547D0' : '#5C616A',

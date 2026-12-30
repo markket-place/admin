@@ -140,7 +140,7 @@ async function tiendaUpload(ref: TiendaRef, options: TiendaUploadOptions) {
     formData.append('caption', caption);
   }
 
-  if (alternativeText) {
+  if (alternativeText !== undefined) {
     formData.append('alternativeText', alternativeText);
   }
 

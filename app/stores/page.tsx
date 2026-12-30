@@ -50,6 +50,7 @@ export default async function StoresPage() {
   const stores = response?.data || [];
   const featuredStores = stores.filter((store: any) => Boolean(store?.is_active));
   const remainingStores = stores.filter((store: any) => !Boolean(store?.is_active));
+  const pageCount = response?.meta?.pagination?.pageCount;
   const page = pageResponse?.data?.[0] as Page;
 
   return (
@@ -136,14 +137,18 @@ export default async function StoresPage() {
           <Group justify="space-between" align="flex-end" mb="md">
             <Box>
               <Text size="xs" fw={600} tt="uppercase" style={{ letterSpacing: '0.12em', color: markketColors.neutral.mediumGray }}>
-                Recently Created
+                More to explore
               </Text>
               <Title order={2} size={28} style={{ color: markketColors.neutral.charcoal, lineHeight: 1.15 }}>
-                Store feed
+                Independent storefronts
               </Title>
             </Box>
           </Group>
-          <StoresFeed initialStores={remainingStores} initialHasMore={Boolean(response?.meta?.pagination?.total && stores.length < response.meta.pagination.total)} pageSize={PAGE_SIZE} />
+          <StoresFeed
+            initialStores={remainingStores}
+            initialHasMore={pageCount !== undefined ? pageCount > 1 : Boolean(response?.meta?.pagination?.total && stores.length < response.meta.pagination.total)}
+            pageSize={PAGE_SIZE}
+          />
         </Box>
         <PageContent params={{ page }} />
       </Stack>

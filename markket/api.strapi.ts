@@ -523,7 +523,7 @@ export class StrapiClient {
       },
       sort: 'name:asc',
       paginate: { page: 1, pageSize: 100 },
-      populate: populate || 'seo,seo.socialImage,stores',
+      populate: populate || 'seo,seo.socialImage,stores,products,products.seo,products.seo.socialImage,products.thumbnail,products.slides,products.prices,products.stores,articles,events',
     });
   }
 

@@ -10,6 +10,19 @@ import { AvailabilityCheckError, clearOrderUuid, createOrderStripeLink, getOrder
 import type { Order, OrderDetail, AvailabilityIssue } from '@/markket/order';
 import type { Product, Store } from '@/markket';
 
+async function findProductByPriceId(storeSlug: string, priceId: string) {
+  const response = await strapiClient.fetch<Product>({
+    contentType: 'products',
+    filters: {
+      stores: { slug: { $eq: storeSlug } },
+      prices: { stripe_id: { $eq: priceId } },
+    },
+    populate: 'thumbnail,prices',
+  });
+
+  return Array.isArray(response.data) ? response.data[0] : undefined;
+}
+
 export default function CheckoutPage({ params }: { params: Promise<{ slug: string }> }) {
   const router = useRouter();
   const [storeSlug, setStoreSlug] = useState('');
@@ -17,6 +30,9 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
   const [order, setOrder] = useState<Order | null>(null);
   const [details, setDetails] = useState<OrderDetail[]>([]);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [upcomingPriceIds, setUpcomingPriceIds] = useState<string[]>([]);
+  const [soldOutPriceIds, setSoldOutPriceIds] = useState<string[]>([]);
+  const [unverifiedPriceIds, setUnverifiedPriceIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -47,21 +63,25 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
 
         // fetch thumbnails for all line items in parallel
         const priceIds = (orderData.details || []).map(d => d.stripe_price_id).filter(Boolean);
-        const results = await Promise.all(
-          priceIds.map(id =>
-            strapiClient.fetch<Product>({
-              contentType: 'products',
-              filters: { prices: { stripe_id: { $eq: id } } },
-              populate: 'thumbnail',
-            }).then(r => ({ id, product: (r?.data as Product[])?.[0] }))
-          )
-        );
+        const results = await Promise.all(priceIds.map(async (id) => ({
+          id,
+          product: await findProductByPriceId(storeSlug, id),
+        })));
         const map: Record<string, string> = {};
+        const upcoming = new Set<string>();
+        const soldOut = new Set<string>();
+        const unverified = new Set<string>();
         results.forEach(({ id, product }) => {
           const thumb = product?.thumbnail?.formats?.small?.url || product?.thumbnail?.url || '';
           if (id && thumb) map[id] = thumb;
+          if (id && product?.ui_options?.is_upcoming) upcoming.add(id);
+          if (id && product?.is_sold_out) soldOut.add(id);
+          if (id && !product) unverified.add(id);
         });
         setThumbs(map);
+        setUpcomingPriceIds([...upcoming]);
+        setSoldOutPriceIds([...soldOut]);
+        setUnverifiedPriceIds([...unverified]);
       } catch (error) {
         console.error('Failed to load checkout:', error);
         notifications.show({ title: 'Checkout unavailable', message: 'Could not load your order.', color: 'red' });
@@ -86,7 +106,12 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
         next,
       );
       setOrder(updated);
-      setDetails(updated.details || next);
+      const savedDetails = updated.details || next;
+      setDetails(savedDetails);
+      const remainingPriceIds = new Set(savedDetails.map((detail) => detail.stripe_price_id));
+      setUpcomingPriceIds((current) => current.filter((id) => remainingPriceIds.has(id)));
+      setSoldOutPriceIds((current) => current.filter((id) => remainingPriceIds.has(id)));
+      setUnverifiedPriceIds((current) => current.filter((id) => remainingPriceIds.has(id)));
       // clear localStorage if cart is now empty so the icon disappears
       if (next.length === 0 && store?.documentId) clearOrderUuid(store.documentId);
     } catch {
@@ -177,6 +202,56 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
     try {
       setCreating(true);
       setIssues([]);
+      const latestOrder = await getOrder(order.uuid);
+      const checkoutDetails = latestOrder.details || [];
+      setOrder(latestOrder);
+      setDetails(checkoutDetails);
+      if (checkoutDetails.length === 0) {
+        notifications.show({ title: 'No order found', message: 'Please go back and select a product.', color: 'red' });
+        return;
+      }
+
+      const currentAvailability = await Promise.all(checkoutDetails.map(async (detail) => ({
+        priceId: detail.stripe_price_id,
+        product: await findProductByPriceId(storeSlug, detail.stripe_price_id),
+      })));
+      const upcoming = currentAvailability
+        .filter(({ product }) => product?.ui_options?.is_upcoming)
+        .map(({ priceId }) => priceId);
+      const soldOut = currentAvailability
+        .filter(({ product }) => product?.is_sold_out)
+        .map(({ priceId }) => priceId);
+      const unverified = currentAvailability
+        .filter(({ product }) => !product)
+        .map(({ priceId }) => priceId);
+      setUpcomingPriceIds(upcoming);
+      setSoldOutPriceIds(soldOut);
+      setUnverifiedPriceIds(unverified);
+      if (unverified.length > 0) {
+        notifications.show({
+          title: 'Could not verify availability',
+          message: 'Please reload your cart before continuing to payment.',
+          color: 'red',
+        });
+        return;
+      }
+      if (upcoming.length > 0) {
+        notifications.show({
+          title: 'This item is coming soon',
+          message: 'Remove it from your cart to continue to payment.',
+          color: 'yellow',
+        });
+        return;
+      }
+      if (soldOut.length > 0) {
+        notifications.show({
+          title: 'This item is sold out',
+          message: 'Remove it from your cart to continue to payment.',
+          color: 'orange',
+        });
+        return;
+      }
+
       const baseUrl = new URL(markketplace.markket_url);
       const redirectUrl = new URL(`${baseUrl.protocol}//${storeSlug}.${baseUrl.host}`).toString();
       const url = await createOrderStripeLink(order.uuid, redirectUrl);
@@ -244,6 +319,15 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
                         <Text size="sm" fw={500} truncate>{detail.name}</Text>
                         {detail.short_description && <Text size="xs" c="dimmed" truncate>{detail.short_description}</Text>}
                         <Text size="xs" c="dimmed">{detail.currency} {Number(detail.unit_price).toFixed(2)} each</Text>
+                        {upcomingPriceIds.includes(detail.stripe_price_id) && (
+                          <Text size="xs" c="orange" fw={600}>Coming soon · remove this item before checkout</Text>
+                        )}
+                        {soldOutPriceIds.includes(detail.stripe_price_id) && (
+                          <Text size="xs" c="orange" fw={600}>Sold out · remove this item before checkout</Text>
+                        )}
+                        {unverifiedPriceIds.includes(detail.stripe_price_id) && (
+                          <Text size="xs" c="red" fw={600}>Availability could not be verified</Text>
+                        )}
                       </div>
                     </Group>
                     <Group gap="xs" wrap="nowrap">
@@ -331,7 +415,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ slug: strin
               </Alert>
             )}
 
-            <Button onClick={onConfirm} loading={creating} disabled={saving || details.length === 0} fullWidth>
+            <Button onClick={onConfirm} loading={creating} disabled={saving || details.length === 0 || upcomingPriceIds.length > 0 || soldOutPriceIds.length > 0 || unverifiedPriceIds.length > 0} fullWidth>
               Continue to payment
             </Button>
           </Stack>
