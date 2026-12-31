@@ -2,22 +2,13 @@
 
 import { Badge, Paper, Stack, Text } from '@mantine/core';
 import { markketColors } from '@/markket/colors.config';
+import { formatDateTime, isValidTimeZone } from '@/markket/helpers.events';
 
 type EventScheduleProps = {
   startDate?: string;
   endDate?: string;
   timezone?: string;
 };
-
-function isValidTimeZone(value?: string) {
-  if (!value) return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date());
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function getTimeZoneName(value: string) {
   try {
@@ -31,22 +22,6 @@ function getTimeZoneName(value: string) {
   } catch {
     return undefined;
   }
-}
-
-function formatDateTime(value: string | undefined, timeZone: string) {
-  if (!value) return 'Not set';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone,
-    timeZoneName: 'short',
-  }).format(parsed);
 }
 
 export default function EventSchedule({ startDate, endDate, timezone }: EventScheduleProps) {

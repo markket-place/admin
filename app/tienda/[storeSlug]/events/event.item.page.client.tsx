@@ -17,18 +17,12 @@ import { getPublishLabel, isPublished } from '@/markket/helpers.publication';
 import { readTiendaAuthToken } from '../content.find';
 import type { Event } from '@/markket/event';
 import RichTextContent from '@/app/components/ui/richtext.content';
+import { isValidTimeZone, formatDateTime } from '@/markket/helpers.events';
 
 type TiendaEventItemPageClientProps = {
   storeSlug: string;
   itemId: string;
 };
-
-function formatDateTime(value?: string) {
-  if (!value) return 'Not set';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString();
-}
 
 function externalHostLabel(value?: string) {
   if (!value) return 'external link';
@@ -121,8 +115,11 @@ export default function TiendaEventItemPageClient({ storeSlug, itemId }: TiendaE
   const editorId = event.documentId || event.slug || itemId;
   const itemDocumentId = event.documentId || itemId;
   const storeRef = storeSlug;
-  const startsAt = formatDateTime(event.startDate);
-  const endsAt = formatDateTime(event.endDate);
+  const resolvedTimeZone = isValidTimeZone(event.timezone)
+    ? event.timezone!
+    : 'America/New_York';
+  const startsAt = formatDateTime(event.startDate, resolvedTimeZone);
+  const endsAt = formatDateTime(event.endDate, resolvedTimeZone);
   const eventIsPublished = isPublished(event);
   const primaryLocationLines = formatPrimaryLocation(event);
   const externalHost = externalHostLabel(event.seo?.metaUrl);

@@ -6,7 +6,7 @@ import { Metadata } from "next";
 
 export const revalidate = 300;
 
-import HomePageComponent from '@/app/components/ui/home.page';
+import HomePageComponent from '@/app/components/ui/markket.home.page';
 import type { Article } from '@/markket/article';
 import type { Store } from '@/markket/store.d';
 import type { Page } from '@/markket/page.d';
@@ -37,9 +37,9 @@ const getHomepageData = cache(async () => {
       }
     ),
     strapiClient.getCommunityPosts({ page: 1, pageSize: 12 }, { sort: 'publishedAt:desc' }),
-    strapiClient.getCommunityEvents({ page: 1, pageSize: 24 }, { sort: 'startDate:asc' }),
-    strapiClient.getCommunityPages({ page: 1, pageSize: 24 }, { sort: 'createdAt:desc' }),
-    strapiClient.getCommunityProducts({ page: 1, pageSize: 12 }, { sort: 'updatedAt:desc' }),
+    strapiClient.getCommunityEvents({ page: 1, pageSize: 12 }, { sort: 'startDate:asc' }),
+    strapiClient.getCommunityPages({ page: 1, pageSize: 12 }, { sort: 'createdAt:desc' }),
+    strapiClient.getCommunityProducts({ page: 1, pageSize: 36 }, { sort: 'updatedAt:desc' }),
   ]);
 
   return {
@@ -91,7 +91,26 @@ export async function generateMetadata(): Promise<Metadata> {
   const homepageDescription = page?.seo?.metaDescription || 'Discover independent stores, products, events, and stories on Markketplace.';
 
   const communityEvents = prioritizeWithImage((communityEventsResponse?.data || []) as Event[], eventHasImage);
-  const communityProducts = prioritizeWithImage((communityProductsResponse?.data || []) as Product[], productHasImage);
+
+  const communityProducts = [...(communityProductsResponse.data ?? [])];
+
+  const diversifiedProducts = [] as Product[];
+  const remaining = [...communityProducts] as any[];
+
+  while (remaining.length) {
+    const used = new Set<string>();
+
+    for (let i = 0; i < remaining.length;) {
+      const storeId = remaining[i].stores?.[0]?.documentId;
+
+      if (!storeId || !used.has(storeId)) {
+        diversifiedProducts.push(remaining.splice(i, 1)[0]);
+        if (storeId) used.add(storeId);
+      } else {
+        i++;
+      }
+    }
+  }
 
   // Define JSON-LD structures
   const websiteJsonLd = {
@@ -104,13 +123,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const jsonLdSchemas: any[] = [websiteJsonLd];
 
-  if (communityProducts.length > 0) {
+  if (diversifiedProducts.length > 0) {
     jsonLdSchemas.push({
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: 'Featured Products',
-      itemListElement: communityProducts.slice(0, 8).map((product, index) => {
-        const storeSlug = (product as any)?.stores?.[0]?.slug;
+      itemListElement: communityProducts.slice(0, 8).map((_product, index) => {
+        const product = _product as Product;
+        const storeSlug = product?.stores?.[0]?.slug;
         const image = product?.thumbnail?.url || product?.slides?.[0]?.formats?.medium?.url || product?.slides?.[0]?.formats?.small?.url || product?.slides?.[0]?.url || product?.seo?.socialImage?.url;
         return {
           "@type": "ListItem",
@@ -220,7 +240,27 @@ export default async function Home() {
     pageHasImage,
   );
   const communityEvents = prioritizeWithImage((communityEventsResponse?.data || []) as Event[], eventHasImage);
-  const communityProducts = prioritizeWithImage((communityProductsResponse?.data || []) as Product[], productHasImage);
+
+  const communityProducts = [...(communityProductsResponse.data ?? [])];
+
+  const diversifiedProducts = [] as any[];
+  const remaining = [...communityProducts] as any[];
+
+  while (remaining.length) {
+    const used = new Set<string>();
+
+    for (let i = 0; i < remaining.length;) {
+      const storeId = remaining[i].stores?.[0]?.documentId;
+
+      if (!storeId || !used.has(storeId)) {
+        diversifiedProducts.push(remaining.splice(i, 1)[0]);
+        if (storeId) used.add(storeId);
+      } else {
+        i++;
+      }
+    }
+  }
+
 
   return (
     <HomePageComponent
@@ -230,7 +270,7 @@ export default async function Home() {
       featuredStores={featuredStores}
       communityPages={communityPages}
       communityEvents={communityEvents}
-      communityProducts={communityProducts}
+      communityProducts={diversifiedProducts}
     />
   );
 };

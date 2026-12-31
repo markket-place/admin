@@ -13,6 +13,7 @@ import type { Article } from '@/markket/article';
 import type { Event } from '@/markket/event';
 import { extractRichTextImageUrl, richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
 import { summarizePrices } from '@/markket/helpers.prices';
+import { formatEventDate } from '@/markket/helpers.events';
 
 type StorefrontImage = {
   src: string;
@@ -61,13 +62,6 @@ function railCardBasis(count: number) {
   if (count <= 2) return '0 0 320px';
   if (count <= 4) return '0 0 292px';
   return '0 0 270px';
-}
-
-function formatEventDate(value?: string) {
-  if (!value) return '';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '';
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(parsed);
 }
 
 function getMonogram(value?: string) {
@@ -458,7 +452,7 @@ const StorefrontHome = (props: StorefrontHomeProps) => {
                             title={event.name || 'Event'}
                             description={compactRich(event.description, 90)}
                             image={image}
-                            meta={formatEventDate(event.startDate)}
+                            meta={formatEventDate(event.startDate, event.timezone as string)}
                             section="events"
                           />
                         );

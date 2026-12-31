@@ -14,6 +14,7 @@ import { cache } from 'react';
 import { subDays, format, } from 'date-fns';
 import './events.css';
 import { Metadata } from "next";
+import { formatEventDate } from "@/markket/helpers.events";
 
 function getMonogram(value?: string) {
   return value?.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'M';
@@ -24,34 +25,6 @@ const getEventsPageCached = cache((slug: string) => strapiClient.getPage('events
 
 interface EventsPageProps {
   params: Promise<{ slug: string }>;
-}
-
-function hasValidTimeZone(value?: string) {
-  if (!value) return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date());
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function formatEventDate(value?: string, timeZone?: string) {
-  if (!value) return 'Date TBD';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-
-  const options: Intl.DateTimeFormatOptions = {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  };
-
-  if (hasValidTimeZone(timeZone)) {
-    options.timeZone = timeZone;
-  }
-
-  return new Intl.DateTimeFormat('en-US', options).format(parsed);
 }
 
 function getEventExcerpt(value?: string | RichTextValue | StoredRichText, max = 120): string {
