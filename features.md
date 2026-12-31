@@ -5,7 +5,6 @@
 - [ ] markket: newsletter sendgrid sync (add, remove)
 - [ ] item form, display error when save create (store.slug)
 - [ ] tienda dashboard: validate forms for price/date fields and show clear error states
-- [ ] tienda: item form, display error when save create (store.slug)
 - [ ] auth: magic form & verify better errors
 - [ ] tienda: product.prices subscription options
 - [ ] tienda: extensions, display edit
@@ -34,8 +33,30 @@
 - [ ] tienda: display content in other formats, /slug/article.pdf|.md.txt|.qr (interop)
 - [ ] tienda: refine the image modal canvas UI
 - [ ] tienda: do a focused mobile polish pass; revisit the product editor's top action bar and replace the awkward circular/pill outlines with more intentional shapes
+- [ ] account: new /account page for logged in users
+- [ ] account: receipt page,
+- [ ] storefront: checkout: use calculate shipping api endpoint with address
+- [ ] storefront: receipt: offer create account, receive magic link, redirect to /account
+- [ ] storefront: after subscribe, modal, offer create account, receive magic link, redirect to /account
+- [ ] account: use endpoint to retrieve orders
+- [ ] account: use endpoint to retrieve subscriptions
+- [ ] storefront: include token when requesting stripe_link if present
+- [ ] storefront: use account address in checkout if present
+- [ ] account: view and edit addresses
+- [ ] account: orders, view, reply inbox
+- [ ] tienda: send email with rate limit, one by one via api?
+- [ ] tienda: contact an individual subscriber via email api
+- [ ] account: email from tienda, can take to inbox to reply
+- [ ] tienda: item form, display error when save create (store.slug)
+- [ ] tienda: allow slug shorter than 5 chars if unchanged
+- [ ] storefront: bug: related events returning past events
 
 ## 2026
+
+### 0.15.3
+
+- [x] bug: storefront: event list with wrong timezone
+- [x] homepage: review community lists, avoid repeating stores in product list
 
 ### 0.15.2
 

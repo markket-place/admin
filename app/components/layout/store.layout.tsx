@@ -385,7 +385,7 @@ export function ClientLayout({
 
                 <Divider my="lg" color={markketColors.neutral.gray} />
                 <Group justify="space-between" align="center" gap="sm" wrap="wrap">
-                  <Text size="xs" c="dimmed">A storefront by</Text>
+                  <Text size="xs" c="dimmed">Una tienda by</Text>
                   <Link href="/" className="store-footer-brand-link">Markkët</Link>
                 </Group>
               </Box>

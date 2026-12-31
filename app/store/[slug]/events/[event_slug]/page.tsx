@@ -15,40 +15,10 @@ import { markketColors } from '@/markket/colors.config';
 import { richTextToPlainText, stripMarkdown } from '@/markket/richtext.utils';
 import { isPublished } from '@/markket/helpers.publication';
 import { Metadata } from "next";
+import { formatDateTime } from '@/markket/helpers.events';
 
 interface EventsPageProps {
   params: Promise<{ slug: string; event_slug: string }>;
-}
-
-function hasValidTimeZone(value?: string) {
-  if (!value) return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date());
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function formatDateTime(value?: string, timezone?: string) {
-  if (!value) return 'Not set';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-
-  const options: Intl.DateTimeFormatOptions = {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  };
-
-  if (hasValidTimeZone(timezone)) {
-    options.timeZone = timezone;
-    options.timeZoneName = 'short';
-  }
-
-  return new Intl.DateTimeFormat('en-US', options).format(parsed);
 }
 
 function toExcerpt(value?: unknown, max = 180) {
@@ -95,7 +65,7 @@ export async function generateMetadata({ params }: EventsPageProps): Promise<Met
   const event = eventResponse?.data?.[0] as Event;
 
   const eventName = event?.name || 'Event';
-  const eventDate = event?.startDate ? formatDateTime(event.startDate, event?.timezone) : '';
+  const eventDate = event?.startDate ? formatDateTime(event.startDate, event.timezone as string) : '';
   const location = getLocationParts(event).cityLabel;
 
   const description = event?.seo?.metaDescription

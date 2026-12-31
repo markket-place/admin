@@ -724,7 +724,7 @@ export class StrapiClient {
 
     return await this.fetch<Store>({
       contentType: 'stores',
-      populate: 'logo,seo,seo.socialImage,favicon,urls',
+      populate: 'logo,seo,seo.socialImage,favicon,urls,products',
       filters: options.filters,
       paginate,
       sort,
